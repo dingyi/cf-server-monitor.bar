@@ -1,0 +1,5617 @@
+<bar protocol-version="0" min-app-version="0.3.0" id="cf-server-monitor" title="CF Server Monitor" version="0.1.0" description="Watch your CF-Server-Monitor fleet from the menu bar, notch, and desktop widgets." icon="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%233b82f6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%222%22%20d%3D%22M3%207a3%203%200%200%201%203-3h12a3%203%200%200%201%203%203v2a3%203%200%200%201-3%203H6a3%203%200%200%201-3-3zm0%208a3%203%200%200%201%203-3h12a3%203%200%200%201%203%203v2a3%203%200%200%201-3%203H6a3%203%200%200%201-3-3zm4-7v.01M7%2016v.01%22%2F%3E%3C%2Fsvg%3E" category="monitor" refresh="1m" material="solid" placements="menubar" open-mode="flyout" window-style="standard" widget="true" notch="true" homepage="https://github.com/dingyi/cf-server-monitor.bar" license="Apache-2.0">
+  <locale lang="zh-Hans" title="CF Server Monitor" description="在菜单栏、刘海与桌面小组件中查看 CF-Server-Monitor 服务器状态。" />
+  <permissions>
+    <network origin="{{ inputs.server }}" from-url="true" allow-http="true" />
+  </permissions>
+  <inputs>
+    <input name="lang" type="select" label="Language" default="auto">
+      <locale lang="zh-Hans" label="语言" />
+      <option value="auto" label="Follow Metrix.Bar"><locale lang="zh-Hans" label="跟随 Metrix.Bar" /></option>
+      <option value="en" label="English" />
+      <option value="zh" label="简体中文" />
+    </input>
+    <input name="server" type="string" label="Worker URL" default="https://status.example.com" placeholder="https://monitor.example.com" help="Your CF-Server-Monitor Worker address. HTTP is allowed for LAN or local development." required="true">
+      <locale lang="zh-Hans" label="Worker 地址" help="CF-Server-Monitor 的 Worker 地址，内网或本地开发可使用 HTTP。" />
+    </input>
+    <input name="appPassword" type="secret" label="App Password" help="Optional for public sites. Required for private sites, hidden servers, and history longer than 24 hours. Create it in Admin → Security → App Password.">
+      <locale lang="zh-Hans" label="App 访问口令" help="公开站点可留空；私有站点、隐藏服务器和超过 24 小时的历史需要填写。在后台 → 安全设置 → App 访问口令 中创建。" />
+    </input>
+    <input name="refreshInterval" type="select" label="Refresh Interval" default="30" help="How often to poll the Worker while Metrix.Bar is running.">
+      <locale lang="zh-Hans" label="刷新间隔" help="Metrix.Bar 运行时轮询 Worker 的频率。" />
+      <option value="15" label="15s"><locale lang="zh-Hans" label="15 秒" /></option>
+      <option value="30" label="30s"><locale lang="zh-Hans" label="30 秒" /></option>
+      <option value="60" label="60s"><locale lang="zh-Hans" label="60 秒" /></option>
+      <option value="120" label="2m"><locale lang="zh-Hans" label="2 分钟" /></option>
+      <option value="300" label="5m"><locale lang="zh-Hans" label="5 分钟" /></option>
+    </input>
+    <input name="trayFormat" type="select" label="Menu Bar" default="online" help="What to show in the menu bar.">
+      <locale lang="zh-Hans" label="菜单栏显示" help="菜单栏显示的内容。" />
+      <option value="online" label="Online (4/5)"><locale lang="zh-Hans" label="在线数 (4/5)" /></option>
+      <option value="online_rate" label="Online + Bandwidth"><locale lang="zh-Hans" label="在线数与带宽" /></option>
+      <option value="cpu" label="Average CPU"><locale lang="zh-Hans" label="平均 CPU" /></option>
+      <option value="rate_spark" label="Bandwidth Sparkline (macOS)"><locale lang="zh-Hans" label="带宽迷你图 (macOS)" /></option>
+      <option value="cpu_spark" label="CPU Sparkline (macOS)"><locale lang="zh-Hans" label="CPU 迷你图 (macOS)" /></option>
+    </input>
+    <input name="notchMetric" type="select" label="Notch Metric" default="online" help="Metric shown in the screen notch (Plus).">
+      <locale lang="zh-Hans" label="刘海屏指标" help="刘海屏显示的数值（Plus）。" />
+      <option value="online" label="Online (4/5)"><locale lang="zh-Hans" label="在线数 (4/5)" /></option>
+      <option value="cpu" label="Average CPU"><locale lang="zh-Hans" label="平均 CPU" /></option>
+      <option value="rate" label="Bandwidth"><locale lang="zh-Hans" label="实时带宽" /></option>
+    </input>
+    <input name="widgetMode" type="select" label="Desktop Widget" default="overview" help="What desktop widgets display.">
+      <locale lang="zh-Hans" label="桌面小组件" help="桌面小组件显示的内容。" />
+      <option value="overview" label="Overview"><locale lang="zh-Hans" label="集群总览" /></option>
+      <option value="system" label="Single Server"><locale lang="zh-Hans" label="单台主机" /></option>
+      <option value="alerts" label="Alerts"><locale lang="zh-Hans" label="告警" /></option>
+    </input>
+    <input name="widgetSystem" type="string" label="Widget Server" help="Single Server widget only. Enter a server ID or exact name; leave blank to follow the selected server.">
+      <locale lang="zh-Hans" label="小组件主机" help="仅单台主机小组件生效。填写服务器 ID 或准确名称；留空跟随当前选中主机。" />
+    </input>
+    <input name="notify" type="bool" label="Notifications" default="false" help="Notify when a server goes offline, recovers, or crosses the alert threshold.">
+      <locale lang="zh-Hans" label="桌面通知" help="主机离线、恢复或资源超过阈值时提醒。" />
+    </input>
+    <input name="threshold" type="integer" label="Alert Threshold %" default="90" help="Alert when CPU, memory, disk, or monthly traffic reaches this percentage (0 disables).">
+      <locale lang="zh-Hans" label="告警阈值 %" help="CPU、内存、磁盘或月流量达到该百分比时提醒，0 为关闭。" />
+    </input>
+  </inputs>
+  <docs><![CDATA[Read-only CF-Server-Monitor dashboard for Metrix.Bar.
+
+Quick Start
+1. Enter your Worker URL, for example https://monitor.example.com.
+2. Public sites can leave App Password empty. For private sites, hidden servers, or 7-day history, create a 16–32 character App Password in CF-Server-Monitor Admin → Security and paste it here.
+3. Choose a refresh interval and menu bar format.
+
+Notes
+- The plugin only calls read-only APIs: /api/servers, /api/server, and /api/history/all.
+- It never changes servers, settings, or agents.
+- Docker, systemd, and S.M.A.R.T. data are not exposed by CF-Server-Monitor and are not shown.]]>
+    <locale lang="zh-Hans"><![CDATA[只读的 CF-Server-Monitor Metrix.Bar 看板。
+
+快速开始
+1. 填写 Worker 地址，例如 https://monitor.example.com。
+2. 公开站点可留空 App 访问口令。私有站点、隐藏服务器或 7 天历史需要先在 CF-Server-Monitor 后台 → 安全设置 中创建 16–32 位 App 访问口令，再粘贴到这里。
+3. 选择刷新间隔和菜单栏显示格式。
+
+说明
+- 插件只调用只读接口：/api/servers、/api/server、/api/history/all。
+- 不会修改服务器、设置或 Agent。
+- CF-Server-Monitor 未开放 Docker、systemd 和 S.M.A.R.T. 数据，因此不展示这些内容。]]></locale>
+  </docs>
+  <script apis="app intl shell localStorage notification clipboard match-media"><![CDATA[/**
+* @vue/shared v3.5.46
+* (c) 2018-present Yuxi (Evan) You and Vue contributors
+* @license MIT
+**/
+// @__NO_SIDE_EFFECTS__
+function makeMap(str) {
+  const map = /* @__PURE__ */ Object.create(null);
+  for (const key of str.split(",")) map[key] = 1;
+  return (val) => val in map;
+}
+const EMPTY_OBJ = {};
+const NOOP = () => {
+};
+const isOn = (key) => key.charCodeAt(0) === 111 && key.charCodeAt(1) === 110 && // uppercase letter
+(key.charCodeAt(2) > 122 || key.charCodeAt(2) < 97);
+const isModelListener = (key) => key.startsWith("onUpdate:");
+const extend = Object.assign;
+const remove = (arr, el) => {
+  const i = arr.indexOf(el);
+  if (i > -1) {
+    arr.splice(i, 1);
+  }
+};
+const hasOwnProperty$1 = Object.prototype.hasOwnProperty;
+const hasOwn = (val, key) => hasOwnProperty$1.call(val, key);
+const isArray = Array.isArray;
+const isMap = (val) => toTypeString(val) === "[object Map]";
+const isSet = (val) => toTypeString(val) === "[object Set]";
+const isFunction = (val) => typeof val === "function";
+const isString = (val) => typeof val === "string";
+const isSymbol = (val) => typeof val === "symbol";
+const isObject = (val) => val !== null && typeof val === "object";
+const isPromise = (val) => {
+  return (isObject(val) || isFunction(val)) && isFunction(val.then) && isFunction(val.catch);
+};
+const objectToString = Object.prototype.toString;
+const toTypeString = (value) => objectToString.call(value);
+const toRawType = (value) => {
+  return toTypeString(value).slice(8, -1);
+};
+const isPlainObject = (val) => toTypeString(val) === "[object Object]";
+const isIntegerKey = (key) => isString(key) && key !== "NaN" && key[0] !== "-" && "" + parseInt(key, 10) === key;
+const hasChanged = (value, oldValue) => !Object.is(value, oldValue);
+let _globalThis;
+const getGlobalThis = () => {
+  return _globalThis || (_globalThis = typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : {});
+};
+function normalizeStyle(value) {
+  if (isArray(value)) {
+    const res = {};
+    for (let i = 0; i < value.length; i++) {
+      const item = value[i];
+      const normalized = isString(item) ? parseStringStyle(item) : normalizeStyle(item);
+      if (normalized) {
+        for (const key in normalized) {
+          res[key] = normalized[key];
+        }
+      }
+    }
+    return res;
+  } else if (isString(value) || isObject(value)) {
+    return value;
+  }
+}
+const listDelimiterRE = /;(?![^(]*\))/g;
+const propertyDelimiterRE = /:([^]+)/;
+const styleCommentRE = /"(?:[^"\\]|\\[^])*"|'(?:[^'\\]|\\[^])*'|\\[^]|\/\*[^]*?\*\//g;
+function parseStringStyle(cssText) {
+  const ret = {};
+  cssText.replace(styleCommentRE, (match) => match.startsWith("/*") ? "" : match).split(listDelimiterRE).forEach((item) => {
+    if (item) {
+      const tmp = item.split(propertyDelimiterRE);
+      tmp.length > 1 && (ret[tmp[0].trim()] = tmp[1].trim());
+    }
+  });
+  return ret;
+}
+function normalizeClass(value) {
+  let res = "";
+  if (isString(value)) {
+    res = value;
+  } else if (isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      const normalized = normalizeClass(value[i]);
+      if (normalized) {
+        res += normalized + " ";
+      }
+    }
+  } else if (isObject(value)) {
+    for (const name in value) {
+      if (value[name]) {
+        res += name + " ";
+      }
+    }
+  }
+  return res.trim();
+}
+/**
+* @vue/reactivity v3.5.46
+* (c) 2018-present Yuxi (Evan) You and Vue contributors
+* @license MIT
+**/
+let activeEffectScope;
+class EffectScope {
+  // TODO isolatedDeclarations "__v_skip"
+  constructor(detached = false) {
+    this.detached = detached;
+    this._active = true;
+    this._on = 0;
+    this.effects = [];
+    this.cleanups = [];
+    this._isPaused = false;
+    this._warnOnRun = true;
+    this.__v_skip = true;
+    if (!detached && activeEffectScope) {
+      if (activeEffectScope.active) {
+        this.parent = activeEffectScope;
+        this.index = (activeEffectScope.scopes || (activeEffectScope.scopes = [])).push(
+          this
+        ) - 1;
+      } else {
+        this._active = false;
+        this._warnOnRun = false;
+      }
+    }
+  }
+  get active() {
+    return this._active;
+  }
+  pause() {
+    if (this._active) {
+      this._isPaused = true;
+      let i, l;
+      if (this.scopes) {
+        const scopes = this.scopes.slice();
+        for (i = 0, l = scopes.length; i < l; i++) {
+          scopes[i].pause();
+        }
+      }
+      for (i = 0, l = this.effects.length; i < l; i++) {
+        this.effects[i].pause();
+      }
+    }
+  }
+  /**
+   * Resumes the effect scope, including all child scopes and effects.
+   */
+  resume() {
+    if (this._active) {
+      if (this._isPaused) {
+        this._isPaused = false;
+        let i, l;
+        if (this.scopes) {
+          const scopes = this.scopes.slice();
+          for (i = 0, l = scopes.length; i < l; i++) {
+            scopes[i].resume();
+          }
+        }
+        const effects = this.effects.slice();
+        for (i = 0, l = effects.length; i < l; i++) {
+          effects[i].resume();
+        }
+      }
+    }
+  }
+  run(fn) {
+    if (this._active) {
+      const currentEffectScope = activeEffectScope;
+      try {
+        activeEffectScope = this;
+        return fn();
+      } finally {
+        activeEffectScope = currentEffectScope;
+      }
+    }
+  }
+  /**
+   * This should only be called on non-detached scopes
+   * @internal
+   */
+  on() {
+    if (++this._on === 1) {
+      this.prevScope = activeEffectScope;
+      activeEffectScope = this;
+    }
+  }
+  /**
+   * This should only be called on non-detached scopes
+   * @internal
+   */
+  off() {
+    if (this._on > 0 && --this._on === 0) {
+      if (activeEffectScope === this) {
+        activeEffectScope = this.prevScope;
+      } else {
+        let current = activeEffectScope;
+        while (current) {
+          if (current.prevScope === this) {
+            current.prevScope = this.prevScope;
+            break;
+          }
+          current = current.prevScope;
+        }
+      }
+      this.prevScope = void 0;
+    }
+  }
+  stop(fromParent) {
+    if (this._active) {
+      this._active = false;
+      let i, l;
+      for (i = 0, l = this.effects.length; i < l; i++) {
+        this.effects[i].stop();
+      }
+      this.effects.length = 0;
+      for (i = 0, l = this.cleanups.length; i < l; i++) {
+        this.cleanups[i]();
+      }
+      this.cleanups.length = 0;
+      if (this.scopes) {
+        const scopes = this.scopes.slice();
+        for (i = 0, l = scopes.length; i < l; i++) {
+          scopes[i].stop(true);
+        }
+        this.scopes.length = 0;
+      }
+      if (!this.detached && this.parent && !fromParent) {
+        const last = this.parent.scopes.pop();
+        if (last && last !== this) {
+          this.parent.scopes[this.index] = last;
+          last.index = this.index;
+        }
+      }
+      this.parent = void 0;
+    }
+  }
+}
+function effectScope(detached) {
+  return new EffectScope(detached);
+}
+function getCurrentScope() {
+  return activeEffectScope;
+}
+let activeSub;
+const pausedQueueEffects = /* @__PURE__ */ new WeakSet();
+class ReactiveEffect {
+  constructor(fn) {
+    this.fn = fn;
+    this.deps = void 0;
+    this.depsTail = void 0;
+    this.flags = 1 | 4;
+    this.next = void 0;
+    this.cleanup = void 0;
+    this.scheduler = void 0;
+    if (activeEffectScope) {
+      if (activeEffectScope.active) {
+        activeEffectScope.effects.push(this);
+      } else {
+        this.flags &= -2;
+      }
+    }
+  }
+  pause() {
+    this.flags |= 64;
+  }
+  resume() {
+    if (this.flags & 64) {
+      this.flags &= -65;
+      if (pausedQueueEffects.has(this)) {
+        pausedQueueEffects.delete(this);
+        this.trigger();
+      }
+    }
+  }
+  /**
+   * @internal
+   */
+  notify() {
+    if (this.flags & 2 && !(this.flags & 32)) {
+      return;
+    }
+    if (!(this.flags & 8)) {
+      batch(this);
+    }
+  }
+  run() {
+    if (!(this.flags & 1)) {
+      return this.fn();
+    }
+    this.flags |= 2;
+    cleanupEffect(this);
+    prepareDeps(this);
+    const prevEffect = activeSub;
+    const prevShouldTrack = shouldTrack;
+    activeSub = this;
+    shouldTrack = true;
+    try {
+      return this.fn();
+    } finally {
+      cleanupDeps(this);
+      activeSub = prevEffect;
+      shouldTrack = prevShouldTrack;
+      this.flags &= -3;
+    }
+  }
+  stop() {
+    if (this.flags & 1) {
+      for (let link = this.deps; link; link = link.nextDep) {
+        removeSub(link);
+      }
+      this.deps = this.depsTail = void 0;
+      cleanupEffect(this);
+      this.onStop && this.onStop();
+      this.flags &= -2;
+    }
+  }
+  trigger() {
+    if (this.flags & 64) {
+      pausedQueueEffects.add(this);
+    } else if (this.scheduler) {
+      this.scheduler();
+    } else {
+      this.runIfDirty();
+    }
+  }
+  /**
+   * @internal
+   */
+  runIfDirty() {
+    if (isDirty(this)) {
+      this.run();
+    }
+  }
+  get dirty() {
+    return isDirty(this);
+  }
+}
+let batchDepth = 0;
+let batchedSub;
+let batchedComputed;
+function batch(sub, isComputed = false) {
+  sub.flags |= 8;
+  if (isComputed) {
+    sub.next = batchedComputed;
+    batchedComputed = sub;
+    return;
+  }
+  sub.next = batchedSub;
+  batchedSub = sub;
+}
+function startBatch() {
+  batchDepth++;
+}
+function endBatch() {
+  if (--batchDepth > 0) {
+    return;
+  }
+  if (batchedComputed) {
+    let e = batchedComputed;
+    batchedComputed = void 0;
+    while (e) {
+      const next = e.next;
+      e.next = void 0;
+      e.flags &= -9;
+      e = next;
+    }
+  }
+  let error;
+  while (batchedSub) {
+    let e = batchedSub;
+    batchedSub = void 0;
+    while (e) {
+      const next = e.next;
+      e.next = void 0;
+      e.flags &= -9;
+      if (e.flags & 1) {
+        try {
+          ;
+          e.trigger();
+        } catch (err) {
+          if (!error) error = err;
+        }
+      }
+      e = next;
+    }
+  }
+  if (error) throw error;
+}
+function prepareDeps(sub) {
+  for (let link = sub.deps; link; link = link.nextDep) {
+    link.version = -1;
+    link.prevActiveLink = link.dep.activeLink;
+    link.dep.activeLink = link;
+  }
+}
+function cleanupDeps(sub) {
+  let head;
+  let tail = sub.depsTail;
+  let link = tail;
+  while (link) {
+    const prev = link.prevDep;
+    if (link.version === -1) {
+      if (link === tail) tail = prev;
+      removeSub(link);
+      removeDep(link);
+    } else {
+      head = link;
+    }
+    link.dep.activeLink = link.prevActiveLink;
+    link.prevActiveLink = void 0;
+    link = prev;
+  }
+  sub.deps = head;
+  sub.depsTail = tail;
+}
+function isDirty(sub) {
+  for (let link = sub.deps; link; link = link.nextDep) {
+    if (link.dep.version !== link.version || link.dep.computed && (refreshComputed(link.dep.computed) || link.dep.version !== link.version)) {
+      return true;
+    }
+  }
+  if (sub._dirty) {
+    return true;
+  }
+  return false;
+}
+function refreshComputed(computed2) {
+  if (computed2.flags & 4 && !(computed2.flags & 16)) {
+    return;
+  }
+  computed2.flags &= -17;
+  if (computed2.globalVersion === globalVersion) {
+    return;
+  }
+  computed2.globalVersion = globalVersion;
+  if (!computed2.isSSR && computed2.flags & 128 && (!computed2.deps && !computed2._dirty || !isDirty(computed2))) {
+    return;
+  }
+  computed2.flags |= 2;
+  const dep = computed2.dep;
+  const prevSub = activeSub;
+  const prevShouldTrack = shouldTrack;
+  activeSub = computed2;
+  shouldTrack = true;
+  try {
+    prepareDeps(computed2);
+    const value = computed2.fn(computed2._value);
+    if (dep.version === 0 || hasChanged(value, computed2._value)) {
+      computed2.flags |= 128;
+      computed2._value = value;
+      dep.version++;
+    }
+  } catch (err) {
+    dep.version++;
+    throw err;
+  } finally {
+    activeSub = prevSub;
+    shouldTrack = prevShouldTrack;
+    cleanupDeps(computed2);
+    computed2.flags &= -3;
+  }
+}
+function removeSub(link, soft = false) {
+  const { dep, prevSub, nextSub } = link;
+  if (prevSub) {
+    prevSub.nextSub = nextSub;
+    link.prevSub = void 0;
+  }
+  if (nextSub) {
+    nextSub.prevSub = prevSub;
+    link.nextSub = void 0;
+  }
+  if (dep.subs === link) {
+    dep.subs = prevSub;
+    if (!prevSub && dep.computed) {
+      dep.computed.flags &= -5;
+      for (let l = dep.computed.deps; l; l = l.nextDep) {
+        removeSub(l, true);
+      }
+    }
+  }
+  if (!soft && !--dep.sc && dep.map) {
+    dep.map.delete(dep.key);
+  }
+}
+function removeDep(link) {
+  const { prevDep, nextDep } = link;
+  if (prevDep) {
+    prevDep.nextDep = nextDep;
+    link.prevDep = void 0;
+  }
+  if (nextDep) {
+    nextDep.prevDep = prevDep;
+    link.nextDep = void 0;
+  }
+}
+let shouldTrack = true;
+const trackStack = [];
+function pauseTracking() {
+  trackStack.push(shouldTrack);
+  shouldTrack = false;
+}
+function resetTracking() {
+  const last = trackStack.pop();
+  shouldTrack = last === void 0 ? true : last;
+}
+function cleanupEffect(e) {
+  const { cleanup } = e;
+  e.cleanup = void 0;
+  if (cleanup) {
+    const prevSub = activeSub;
+    activeSub = void 0;
+    try {
+      cleanup();
+    } finally {
+      activeSub = prevSub;
+    }
+  }
+}
+let globalVersion = 0;
+class Link {
+  constructor(sub, dep) {
+    this.sub = sub;
+    this.dep = dep;
+    this.version = dep.version;
+    this.nextDep = this.prevDep = this.nextSub = this.prevSub = this.prevActiveLink = void 0;
+  }
+}
+class Dep {
+  // TODO isolatedDeclarations "__v_skip"
+  constructor(computed2) {
+    this.computed = computed2;
+    this.version = 0;
+    this.activeLink = void 0;
+    this.subs = void 0;
+    this.map = void 0;
+    this.key = void 0;
+    this.sc = 0;
+    this.__v_skip = true;
+  }
+  track(debugInfo) {
+    if (!activeSub || !shouldTrack || activeSub === this.computed) {
+      return;
+    }
+    let link = this.activeLink;
+    if (link === void 0 || link.sub !== activeSub) {
+      link = this.activeLink = new Link(activeSub, this);
+      if (!activeSub.deps) {
+        activeSub.deps = activeSub.depsTail = link;
+      } else {
+        link.prevDep = activeSub.depsTail;
+        activeSub.depsTail.nextDep = link;
+        activeSub.depsTail = link;
+      }
+      addSub(link);
+    } else if (link.version === -1) {
+      link.version = this.version;
+      if (link.nextDep) {
+        const next = link.nextDep;
+        next.prevDep = link.prevDep;
+        if (link.prevDep) {
+          link.prevDep.nextDep = next;
+        }
+        link.prevDep = activeSub.depsTail;
+        link.nextDep = void 0;
+        activeSub.depsTail.nextDep = link;
+        activeSub.depsTail = link;
+        if (activeSub.deps === link) {
+          activeSub.deps = next;
+        }
+      }
+    }
+    return link;
+  }
+  trigger(debugInfo) {
+    this.version++;
+    globalVersion++;
+    this.notify(debugInfo);
+  }
+  notify(debugInfo) {
+    startBatch();
+    try {
+      if (false) ;
+      for (let link = this.subs; link; link = link.prevSub) {
+        if (link.sub.notify()) {
+          ;
+          link.sub.dep.notify();
+        }
+      }
+    } finally {
+      endBatch();
+    }
+  }
+}
+function addSub(link) {
+  link.dep.sc++;
+  if (link.sub.flags & 4) {
+    const computed2 = link.dep.computed;
+    if (computed2 && !link.dep.subs) {
+      computed2.flags |= 4 | 16;
+      for (let l = computed2.deps; l; l = l.nextDep) {
+        addSub(l);
+      }
+    }
+    const currentTail = link.dep.subs;
+    if (currentTail !== link) {
+      link.prevSub = currentTail;
+      if (currentTail) currentTail.nextSub = link;
+    }
+    link.dep.subs = link;
+  }
+}
+const targetMap = /* @__PURE__ */ new WeakMap();
+const ITERATE_KEY = /* @__PURE__ */ Symbol(
+  ""
+);
+const MAP_KEY_ITERATE_KEY = /* @__PURE__ */ Symbol(
+  ""
+);
+const ARRAY_ITERATE_KEY = /* @__PURE__ */ Symbol(
+  ""
+);
+function track(target, type, key) {
+  if (shouldTrack && activeSub) {
+    let depsMap = targetMap.get(target);
+    if (!depsMap) {
+      targetMap.set(target, depsMap = /* @__PURE__ */ new Map());
+    }
+    let dep = depsMap.get(key);
+    if (!dep) {
+      depsMap.set(key, dep = new Dep());
+      dep.map = depsMap;
+      dep.key = key;
+    }
+    {
+      dep.track();
+    }
+  }
+}
+function trigger(target, type, key, newValue, oldValue, oldTarget) {
+  const depsMap = targetMap.get(target);
+  if (!depsMap) {
+    globalVersion++;
+    return;
+  }
+  const run = (dep) => {
+    if (dep) {
+      {
+        dep.trigger();
+      }
+    }
+  };
+  startBatch();
+  if (type === "clear") {
+    depsMap.forEach(run);
+  } else {
+    const targetIsArray = isArray(target);
+    const isArrayIndex = targetIsArray && isIntegerKey(key);
+    if (targetIsArray && key === "length") {
+      const newLength = Number(newValue);
+      depsMap.forEach((dep, key2) => {
+        if (key2 === "length" || key2 === ARRAY_ITERATE_KEY || !isSymbol(key2) && key2 >= newLength) {
+          run(dep);
+        }
+      });
+    } else {
+      if (key !== void 0 || depsMap.has(void 0)) {
+        run(depsMap.get(key));
+      }
+      if (isArrayIndex) {
+        run(depsMap.get(ARRAY_ITERATE_KEY));
+      }
+      switch (type) {
+        case "add":
+          if (!targetIsArray) {
+            run(depsMap.get(ITERATE_KEY));
+            if (isMap(target)) {
+              run(depsMap.get(MAP_KEY_ITERATE_KEY));
+            }
+          } else if (isArrayIndex) {
+            run(depsMap.get("length"));
+          }
+          break;
+        case "delete":
+          if (!targetIsArray) {
+            run(depsMap.get(ITERATE_KEY));
+            if (isMap(target)) {
+              run(depsMap.get(MAP_KEY_ITERATE_KEY));
+            }
+          }
+          break;
+        case "set":
+          if (isMap(target)) {
+            run(depsMap.get(ITERATE_KEY));
+          }
+          break;
+      }
+    }
+  }
+  endBatch();
+}
+function reactiveReadArray(array) {
+  const raw = /* @__PURE__ */ toRaw(array);
+  if (raw === array) return raw;
+  track(raw, "iterate", ARRAY_ITERATE_KEY);
+  if (/* @__PURE__ */ isShallow(array)) return raw;
+  if (!/* @__PURE__ */ isReadonly(array)) return raw.map(toReactive);
+  return /* @__PURE__ */ isReactive(array) ? raw.map((item) => toReadonly(toReactive(item))) : raw.map(toReadonly);
+}
+function shallowReadArray(arr) {
+  track(arr = /* @__PURE__ */ toRaw(arr), "iterate", ARRAY_ITERATE_KEY);
+  return arr;
+}
+function toWrapped(target, item) {
+  if (/* @__PURE__ */ isReadonly(target)) {
+    return /* @__PURE__ */ isReactive(target) ? toReadonly(toReactive(item)) : toReadonly(item);
+  }
+  return toReactive(item);
+}
+const arrayInstrumentations = {
+  __proto__: null,
+  [Symbol.iterator]() {
+    return iterator(this, Symbol.iterator, (item) => toWrapped(this, item));
+  },
+  concat(...args) {
+    return reactiveReadArray(this).concat(
+      ...args.map((x) => isArray(x) ? reactiveReadArray(x) : x)
+    );
+  },
+  entries() {
+    return iterator(this, "entries", (value) => {
+      value[1] = toWrapped(this, value[1]);
+      return value;
+    });
+  },
+  every(fn, thisArg) {
+    return apply(this, "every", fn, thisArg, void 0, arguments);
+  },
+  filter(fn, thisArg) {
+    return apply(
+      this,
+      "filter",
+      fn,
+      thisArg,
+      (v) => v.map((item) => toWrapped(this, item)),
+      arguments
+    );
+  },
+  find(fn, thisArg) {
+    return apply(
+      this,
+      "find",
+      fn,
+      thisArg,
+      (item) => toWrapped(this, item),
+      arguments
+    );
+  },
+  findIndex(fn, thisArg) {
+    return apply(this, "findIndex", fn, thisArg, void 0, arguments);
+  },
+  findLast(fn, thisArg) {
+    return apply(
+      this,
+      "findLast",
+      fn,
+      thisArg,
+      (item) => toWrapped(this, item),
+      arguments
+    );
+  },
+  findLastIndex(fn, thisArg) {
+    return apply(this, "findLastIndex", fn, thisArg, void 0, arguments);
+  },
+  // flat, flatMap could benefit from ARRAY_ITERATE but are not straight-forward to implement
+  forEach(fn, thisArg) {
+    return apply(this, "forEach", fn, thisArg, void 0, arguments);
+  },
+  includes(...args) {
+    return searchProxy(this, "includes", args);
+  },
+  indexOf(...args) {
+    return searchProxy(this, "indexOf", args);
+  },
+  join(separator) {
+    return reactiveReadArray(this).join(separator);
+  },
+  // keys() iterator only reads `length`, no optimization required
+  lastIndexOf(...args) {
+    return searchProxy(this, "lastIndexOf", args);
+  },
+  map(fn, thisArg) {
+    return apply(this, "map", fn, thisArg, void 0, arguments);
+  },
+  pop() {
+    return noTracking(this, "pop");
+  },
+  push(...args) {
+    return noTracking(this, "push", args);
+  },
+  reduce(fn, ...args) {
+    return reduce(this, "reduce", fn, args);
+  },
+  reduceRight(fn, ...args) {
+    return reduce(this, "reduceRight", fn, args);
+  },
+  shift() {
+    return noTracking(this, "shift");
+  },
+  // slice could use ARRAY_ITERATE but also seems to beg for range tracking
+  some(fn, thisArg) {
+    return apply(this, "some", fn, thisArg, void 0, arguments);
+  },
+  splice(...args) {
+    return noTracking(this, "splice", args);
+  },
+  toReversed() {
+    return reactiveReadArray(this).toReversed();
+  },
+  toSorted(comparer) {
+    return reactiveReadArray(this).toSorted(comparer);
+  },
+  toSpliced(...args) {
+    return reactiveReadArray(this).toSpliced(...args);
+  },
+  unshift(...args) {
+    return noTracking(this, "unshift", args);
+  },
+  values() {
+    return iterator(this, "values", (item) => toWrapped(this, item));
+  }
+};
+function iterator(self2, method, wrapValue) {
+  const arr = shallowReadArray(self2);
+  const methodFn = arr[method];
+  const iter = methodFn.call(arr);
+  if (arr !== self2 && !/* @__PURE__ */ isShallow(self2)) {
+    if (iter[Symbol.toStringTag] === "Array Iterator") {
+      const wrapped = Object.create(Object.getPrototypeOf(iter));
+      wrapped.next = () => wrapResult(iter.next(), wrapValue);
+      if (methodFn !== arrayProto[method]) {
+        Object.defineProperties(wrapped, {
+          return: {
+            get() {
+              const fn = iter.return;
+              return typeof fn === "function" ? fn.bind(iter) : fn;
+            }
+          },
+          throw: {
+            get() {
+              const fn = iter.throw;
+              return typeof fn === "function" ? fn.bind(iter) : fn;
+            }
+          }
+        });
+      }
+      return wrapped;
+    }
+    iter._next = iter.next;
+    iter.next = () => wrapResult(iter._next(), wrapValue);
+  }
+  return iter;
+}
+function wrapResult(result, wrapValue) {
+  if (!result.done) {
+    result.value = wrapValue(result.value);
+  }
+  return result;
+}
+const arrayProto = Array.prototype;
+function apply(self2, method, fn, thisArg, wrappedRetFn, args) {
+  const arr = shallowReadArray(self2);
+  const needsWrap = arr !== self2 && !/* @__PURE__ */ isShallow(self2);
+  const methodFn = arr[method];
+  if (methodFn !== arrayProto[method]) {
+    const result2 = methodFn.apply(self2, args);
+    return needsWrap ? toReactive(result2) : result2;
+  }
+  let wrappedFn = fn;
+  if (arr !== self2) {
+    if (needsWrap) {
+      wrappedFn = function(item, index2) {
+        return fn.call(this, toWrapped(self2, item), index2, self2);
+      };
+    } else if (fn.length > 2) {
+      wrappedFn = function(item, index2) {
+        return fn.call(this, item, index2, self2);
+      };
+    }
+  }
+  const result = methodFn.call(arr, wrappedFn, thisArg);
+  return needsWrap && wrappedRetFn ? wrappedRetFn(result) : result;
+}
+function reduce(self2, method, fn, args) {
+  const arr = shallowReadArray(self2);
+  const needsWrap = arr !== self2 && !/* @__PURE__ */ isShallow(self2);
+  let wrappedFn = fn;
+  let wrapInitialAccumulator = false;
+  if (arr !== self2) {
+    if (needsWrap) {
+      wrapInitialAccumulator = args.length === 0;
+      wrappedFn = function(acc, item, index2) {
+        if (wrapInitialAccumulator) {
+          wrapInitialAccumulator = false;
+          acc = toWrapped(self2, acc);
+        }
+        return fn.call(this, acc, toWrapped(self2, item), index2, self2);
+      };
+    } else if (fn.length > 3) {
+      wrappedFn = function(acc, item, index2) {
+        return fn.call(this, acc, item, index2, self2);
+      };
+    }
+  }
+  const result = arr[method](wrappedFn, ...args);
+  return wrapInitialAccumulator ? toWrapped(self2, result) : result;
+}
+function searchProxy(self2, method, args) {
+  const arr = /* @__PURE__ */ toRaw(self2);
+  track(arr, "iterate", ARRAY_ITERATE_KEY);
+  const res = arr[method](...args);
+  if ((res === -1 || res === false) && /* @__PURE__ */ isProxy(args[0])) {
+    args[0] = /* @__PURE__ */ toRaw(args[0]);
+    return arr[method](...args);
+  }
+  return res;
+}
+function noTracking(self2, method, args = []) {
+  pauseTracking();
+  startBatch();
+  const res = (/* @__PURE__ */ toRaw(self2))[method].apply(self2, args);
+  endBatch();
+  resetTracking();
+  return res;
+}
+const isNonTrackableKeys = /* @__PURE__ */ makeMap(`__proto__,__v_isRef,__isVue`);
+const builtInSymbols = /* @__PURE__ */ new Set(
+  /* @__PURE__ */ Object.getOwnPropertyNames(Symbol).filter((key) => key !== "arguments" && key !== "caller").map((key) => Symbol[key]).filter(isSymbol)
+);
+function hasOwnProperty(key) {
+  if (!isSymbol(key)) key = String(key);
+  const obj = /* @__PURE__ */ toRaw(this);
+  track(obj, "has", key);
+  return obj.hasOwnProperty(key);
+}
+class BaseReactiveHandler {
+  constructor(_isReadonly = false, _isShallow = false) {
+    this._isReadonly = _isReadonly;
+    this._isShallow = _isShallow;
+  }
+  get(target, key, receiver) {
+    if (key === "__v_skip") return target["__v_skip"];
+    const isReadonly2 = this._isReadonly, isShallow2 = this._isShallow;
+    if (key === "__v_isReactive") {
+      return !isReadonly2;
+    } else if (key === "__v_isReadonly") {
+      return isReadonly2;
+    } else if (key === "__v_isShallow") {
+      return isShallow2;
+    } else if (key === "__v_raw") {
+      if (receiver === (isReadonly2 ? isShallow2 ? shallowReadonlyMap : readonlyMap : isShallow2 ? shallowReactiveMap : reactiveMap).get(target) || // receiver is not the reactive proxy, but has the same prototype
+      // this means the receiver is a user proxy of the reactive proxy
+      Object.getPrototypeOf(target) === Object.getPrototypeOf(receiver)) {
+        return target;
+      }
+      return;
+    }
+    const targetIsArray = isArray(target);
+    if (!isReadonly2) {
+      let fn;
+      if (targetIsArray && (fn = arrayInstrumentations[key])) {
+        return fn;
+      }
+      if (key === "hasOwnProperty") {
+        return hasOwnProperty;
+      }
+    }
+    const res = Reflect.get(
+      target,
+      key,
+      // if this is a proxy wrapping a ref, return methods using the raw ref
+      // as receiver so that we don't have to call `toRaw` on the ref in all
+      // its class methods
+      /* @__PURE__ */ isRef(target) ? target : receiver
+    );
+    if (isSymbol(key) ? builtInSymbols.has(key) : isNonTrackableKeys(key)) {
+      return res;
+    }
+    if (!isReadonly2) {
+      track(target, "get", key);
+    }
+    if (isShallow2) {
+      return res;
+    }
+    if (/* @__PURE__ */ isRef(res)) {
+      const value = targetIsArray && isIntegerKey(key) ? res : res.value;
+      return isReadonly2 && isObject(value) ? /* @__PURE__ */ readonly(value) : value;
+    }
+    if (isObject(res)) {
+      return isReadonly2 ? /* @__PURE__ */ readonly(res) : /* @__PURE__ */ reactive(res);
+    }
+    return res;
+  }
+}
+class MutableReactiveHandler extends BaseReactiveHandler {
+  constructor(isShallow2 = false) {
+    super(false, isShallow2);
+  }
+  set(target, key, value, receiver) {
+    let oldValue = target[key];
+    const isArrayWithIntegerKey = isArray(target) && isIntegerKey(key);
+    if (!this._isShallow) {
+      const isOldValueReadonly = /* @__PURE__ */ isReadonly(oldValue);
+      if (!/* @__PURE__ */ isShallow(value) && !/* @__PURE__ */ isReadonly(value)) {
+        oldValue = /* @__PURE__ */ toRaw(oldValue);
+        value = /* @__PURE__ */ toRaw(value);
+      }
+      if (!isArrayWithIntegerKey && /* @__PURE__ */ isRef(oldValue) && !/* @__PURE__ */ isRef(value)) {
+        if (isOldValueReadonly) {
+          return true;
+        } else {
+          oldValue.value = value;
+          return true;
+        }
+      }
+    }
+    const hadKey = isArrayWithIntegerKey ? Number(key) < target.length : hasOwn(target, key);
+    const result = Reflect.set(
+      target,
+      key,
+      value,
+      /* @__PURE__ */ isRef(target) ? target : receiver
+    );
+    if (target === /* @__PURE__ */ toRaw(receiver) && result) {
+      if (!hadKey) {
+        trigger(target, "add", key, value);
+      } else if (hasChanged(value, oldValue)) {
+        trigger(target, "set", key, value);
+      }
+    }
+    return result;
+  }
+  deleteProperty(target, key) {
+    const hadKey = hasOwn(target, key);
+    target[key];
+    const result = Reflect.deleteProperty(target, key);
+    if (result && hadKey) {
+      trigger(target, "delete", key, void 0);
+    }
+    return result;
+  }
+  has(target, key) {
+    const result = Reflect.has(target, key);
+    if (!isSymbol(key) || !builtInSymbols.has(key)) {
+      track(target, "has", key);
+    }
+    return result;
+  }
+  ownKeys(target) {
+    track(
+      target,
+      "iterate",
+      isArray(target) ? "length" : ITERATE_KEY
+    );
+    return Reflect.ownKeys(target);
+  }
+}
+class ReadonlyReactiveHandler extends BaseReactiveHandler {
+  constructor(isShallow2 = false) {
+    super(true, isShallow2);
+  }
+  set(target, key) {
+    return true;
+  }
+  deleteProperty(target, key) {
+    return true;
+  }
+}
+const mutableHandlers = /* @__PURE__ */ new MutableReactiveHandler();
+const readonlyHandlers = /* @__PURE__ */ new ReadonlyReactiveHandler();
+const toShallow = (value) => value;
+const getProto = (v) => Reflect.getPrototypeOf(v);
+function createIterableMethod(method, isReadonly2, isShallow2) {
+  return function(...args) {
+    const target = this["__v_raw"];
+    const rawTarget = /* @__PURE__ */ toRaw(target);
+    const targetIsMap = isMap(rawTarget);
+    const isPair = method === "entries" || method === Symbol.iterator && targetIsMap;
+    const isKeyOnly = method === "keys" && targetIsMap;
+    const innerIterator = target[method](...args);
+    const wrap = isShallow2 ? toShallow : isReadonly2 ? toReadonly : toReactive;
+    !isReadonly2 && track(
+      rawTarget,
+      "iterate",
+      isKeyOnly ? MAP_KEY_ITERATE_KEY : ITERATE_KEY
+    );
+    return extend(
+      // inheriting all iterator properties
+      Object.create(innerIterator),
+      {
+        // iterator protocol
+        next() {
+          const { value, done } = innerIterator.next();
+          return done ? { value, done } : {
+            value: isPair ? [wrap(value[0]), wrap(value[1])] : wrap(value),
+            done
+          };
+        }
+      }
+    );
+  };
+}
+function createReadonlyMethod(type) {
+  return function(...args) {
+    return type === "delete" ? false : type === "clear" ? void 0 : this;
+  };
+}
+function createInstrumentations(readonly2, shallow) {
+  const instrumentations = {
+    get(key) {
+      const target = this["__v_raw"];
+      const rawTarget = /* @__PURE__ */ toRaw(target);
+      const rawKey = /* @__PURE__ */ toRaw(key);
+      if (!readonly2) {
+        if (hasChanged(key, rawKey)) {
+          track(rawTarget, "get", key);
+        }
+        track(rawTarget, "get", rawKey);
+      }
+      const { has } = getProto(rawTarget);
+      const wrap = shallow ? toShallow : readonly2 ? toReadonly : toReactive;
+      if (has.call(rawTarget, key)) {
+        return wrap(target.get(key));
+      } else if (has.call(rawTarget, rawKey)) {
+        return wrap(target.get(rawKey));
+      } else if (target !== rawTarget) {
+        target.get(key);
+      }
+    },
+    get size() {
+      const target = this["__v_raw"];
+      !readonly2 && track(/* @__PURE__ */ toRaw(target), "iterate", ITERATE_KEY);
+      return target.size;
+    },
+    has(key) {
+      const target = this["__v_raw"];
+      const rawTarget = /* @__PURE__ */ toRaw(target);
+      const rawKey = /* @__PURE__ */ toRaw(key);
+      if (!readonly2) {
+        if (hasChanged(key, rawKey)) {
+          track(rawTarget, "has", key);
+        }
+        track(rawTarget, "has", rawKey);
+      }
+      return key === rawKey ? target.has(key) : target.has(key) || target.has(rawKey);
+    },
+    forEach(callback, thisArg) {
+      const observed = this;
+      const target = observed["__v_raw"];
+      const rawTarget = /* @__PURE__ */ toRaw(target);
+      const wrap = shallow ? toShallow : readonly2 ? toReadonly : toReactive;
+      !readonly2 && track(rawTarget, "iterate", ITERATE_KEY);
+      return target.forEach((value, key) => {
+        return callback.call(thisArg, wrap(value), wrap(key), observed);
+      });
+    }
+  };
+  extend(
+    instrumentations,
+    readonly2 ? {
+      add: createReadonlyMethod("add"),
+      set: createReadonlyMethod("set"),
+      delete: createReadonlyMethod("delete"),
+      clear: createReadonlyMethod("clear")
+    } : {
+      add(value) {
+        const target = /* @__PURE__ */ toRaw(this);
+        const proto = getProto(target);
+        const rawValue = /* @__PURE__ */ toRaw(value);
+        const valueToAdd = !shallow && !/* @__PURE__ */ isShallow(value) && !/* @__PURE__ */ isReadonly(value) ? rawValue : value;
+        const hadKey = proto.has.call(target, valueToAdd) || hasChanged(value, valueToAdd) && proto.has.call(target, value) || hasChanged(rawValue, valueToAdd) && proto.has.call(target, rawValue);
+        if (!hadKey) {
+          target.add(valueToAdd);
+          trigger(target, "add", valueToAdd, valueToAdd);
+        }
+        return this;
+      },
+      set(key, value) {
+        if (!shallow && !/* @__PURE__ */ isShallow(value) && !/* @__PURE__ */ isReadonly(value)) {
+          value = /* @__PURE__ */ toRaw(value);
+        }
+        const target = /* @__PURE__ */ toRaw(this);
+        const { has, get } = getProto(target);
+        let hadKey = has.call(target, key);
+        if (!hadKey) {
+          key = /* @__PURE__ */ toRaw(key);
+          hadKey = has.call(target, key);
+        }
+        const oldValue = get.call(target, key);
+        target.set(key, value);
+        if (!hadKey) {
+          trigger(target, "add", key, value);
+        } else if (hasChanged(value, oldValue)) {
+          trigger(target, "set", key, value);
+        }
+        return this;
+      },
+      delete(key) {
+        const target = /* @__PURE__ */ toRaw(this);
+        const { has, get } = getProto(target);
+        let hadKey = has.call(target, key);
+        if (!hadKey) {
+          key = /* @__PURE__ */ toRaw(key);
+          hadKey = has.call(target, key);
+        }
+        get ? get.call(target, key) : void 0;
+        const result = target.delete(key);
+        if (hadKey) {
+          trigger(target, "delete", key, void 0);
+        }
+        return result;
+      },
+      clear() {
+        const target = /* @__PURE__ */ toRaw(this);
+        const hadItems = target.size !== 0;
+        const result = target.clear();
+        if (hadItems) {
+          trigger(
+            target,
+            "clear",
+            void 0,
+            void 0
+          );
+        }
+        return result;
+      }
+    }
+  );
+  const iteratorMethods = [
+    "keys",
+    "values",
+    "entries",
+    Symbol.iterator
+  ];
+  iteratorMethods.forEach((method) => {
+    instrumentations[method] = createIterableMethod(method, readonly2, shallow);
+  });
+  return instrumentations;
+}
+function createInstrumentationGetter(isReadonly2, shallow) {
+  const instrumentations = createInstrumentations(isReadonly2, shallow);
+  return (target, key, receiver) => {
+    if (key === "__v_isReactive") {
+      return !isReadonly2;
+    } else if (key === "__v_isReadonly") {
+      return isReadonly2;
+    } else if (key === "__v_isShallow") {
+      return shallow;
+    } else if (key === "__v_raw") {
+      return target;
+    }
+    return Reflect.get(
+      hasOwn(instrumentations, key) && key in target ? instrumentations : target,
+      key,
+      receiver
+    );
+  };
+}
+const mutableCollectionHandlers = {
+  get: /* @__PURE__ */ createInstrumentationGetter(false, false)
+};
+const readonlyCollectionHandlers = {
+  get: /* @__PURE__ */ createInstrumentationGetter(true, false)
+};
+const reactiveMap = /* @__PURE__ */ new WeakMap();
+const shallowReactiveMap = /* @__PURE__ */ new WeakMap();
+const readonlyMap = /* @__PURE__ */ new WeakMap();
+const shallowReadonlyMap = /* @__PURE__ */ new WeakMap();
+function targetTypeMap(rawType) {
+  switch (rawType) {
+    case "Object":
+    case "Array":
+      return 1;
+    case "Map":
+    case "Set":
+    case "WeakMap":
+    case "WeakSet":
+      return 2;
+    default:
+      return 0;
+  }
+}
+// @__NO_SIDE_EFFECTS__
+function reactive(target) {
+  if (/* @__PURE__ */ isReadonly(target)) {
+    return target;
+  }
+  return createReactiveObject(
+    target,
+    false,
+    mutableHandlers,
+    mutableCollectionHandlers,
+    reactiveMap
+  );
+}
+// @__NO_SIDE_EFFECTS__
+function readonly(target) {
+  return createReactiveObject(
+    target,
+    true,
+    readonlyHandlers,
+    readonlyCollectionHandlers,
+    readonlyMap
+  );
+}
+function createReactiveObject(target, isReadonly2, baseHandlers, collectionHandlers, proxyMap) {
+  if (!isObject(target)) {
+    return target;
+  }
+  if (target["__v_raw"] && !(isReadonly2 && target["__v_isReactive"])) {
+    return target;
+  }
+  if (target["__v_skip"] || !Object.isExtensible(target)) {
+    return target;
+  }
+  const existingProxy = proxyMap.get(target);
+  if (existingProxy) {
+    return existingProxy;
+  }
+  const targetType = targetTypeMap(toRawType(target));
+  if (targetType === 0) {
+    return target;
+  }
+  const proxy = new Proxy(
+    target,
+    targetType === 2 ? collectionHandlers : baseHandlers
+  );
+  proxyMap.set(target, proxy);
+  return proxy;
+}
+// @__NO_SIDE_EFFECTS__
+function isReactive(value) {
+  if (/* @__PURE__ */ isReadonly(value)) {
+    return /* @__PURE__ */ isReactive(value["__v_raw"]);
+  }
+  return !!(value && value["__v_isReactive"]);
+}
+// @__NO_SIDE_EFFECTS__
+function isReadonly(value) {
+  return !!(value && value["__v_isReadonly"]);
+}
+// @__NO_SIDE_EFFECTS__
+function isShallow(value) {
+  return !!(value && value["__v_isShallow"]);
+}
+// @__NO_SIDE_EFFECTS__
+function isProxy(value) {
+  return value ? !!value["__v_raw"] : false;
+}
+// @__NO_SIDE_EFFECTS__
+function toRaw(observed) {
+  const raw = observed && observed["__v_raw"];
+  return raw ? /* @__PURE__ */ toRaw(raw) : observed;
+}
+const toReactive = (value) => isObject(value) ? /* @__PURE__ */ reactive(value) : value;
+const toReadonly = (value) => isObject(value) ? /* @__PURE__ */ readonly(value) : value;
+// @__NO_SIDE_EFFECTS__
+function isRef(r) {
+  return r ? r["__v_isRef"] === true : false;
+}
+// @__NO_SIDE_EFFECTS__
+function ref(value) {
+  return createRef(value, false);
+}
+// @__NO_SIDE_EFFECTS__
+function shallowRef(value) {
+  return createRef(value, true);
+}
+function createRef(rawValue, shallow) {
+  if (/* @__PURE__ */ isRef(rawValue)) {
+    return rawValue;
+  }
+  return new RefImpl(rawValue, shallow);
+}
+class RefImpl {
+  constructor(value, isShallow2) {
+    this.dep = new Dep();
+    this["__v_isRef"] = true;
+    this["__v_isShallow"] = false;
+    this._rawValue = isShallow2 ? value : /* @__PURE__ */ toRaw(value);
+    this._value = isShallow2 ? value : toReactive(value);
+    this["__v_isShallow"] = isShallow2;
+  }
+  get value() {
+    {
+      this.dep.track();
+    }
+    return this._value;
+  }
+  set value(newValue) {
+    const oldValue = this._rawValue;
+    const useDirectValue = this["__v_isShallow"] || /* @__PURE__ */ isShallow(newValue) || /* @__PURE__ */ isReadonly(newValue);
+    newValue = useDirectValue ? newValue : /* @__PURE__ */ toRaw(newValue);
+    if (hasChanged(newValue, oldValue)) {
+      this._rawValue = newValue;
+      this._value = useDirectValue ? newValue : toReactive(newValue);
+      {
+        this.dep.trigger();
+      }
+    }
+  }
+}
+class ComputedRefImpl {
+  constructor(fn, setter, isSSR) {
+    this.fn = fn;
+    this.setter = setter;
+    this._value = void 0;
+    this.dep = new Dep(this);
+    this.__v_isRef = true;
+    this.deps = void 0;
+    this.depsTail = void 0;
+    this.flags = 16;
+    this.globalVersion = globalVersion - 1;
+    this.next = void 0;
+    this.effect = this;
+    this["__v_isReadonly"] = !setter;
+    this.isSSR = isSSR;
+  }
+  /**
+   * @internal
+   */
+  notify() {
+    this.flags |= 16;
+    if (!(this.flags & 8) && // avoid infinite self recursion
+    activeSub !== this) {
+      batch(this, true);
+      return true;
+    }
+  }
+  get value() {
+    const link = this.dep.track();
+    refreshComputed(this);
+    if (link) {
+      link.version = this.dep.version;
+    }
+    return this._value;
+  }
+  set value(newValue) {
+    if (this.setter) {
+      this.setter(newValue);
+    }
+  }
+}
+// @__NO_SIDE_EFFECTS__
+function computed$1(getterOrOptions, debugOptions, isSSR = false) {
+  let getter;
+  let setter;
+  if (isFunction(getterOrOptions)) {
+    getter = getterOrOptions;
+  } else {
+    getter = getterOrOptions.get;
+    setter = getterOrOptions.set;
+  }
+  const cRef = new ComputedRefImpl(getter, setter, isSSR);
+  return cRef;
+}
+const INITIAL_WATCHER_VALUE = {};
+const cleanupMap = /* @__PURE__ */ new WeakMap();
+let activeWatcher = void 0;
+function onWatcherCleanup(cleanupFn, failSilently = false, owner = activeWatcher) {
+  if (owner) {
+    let cleanups = cleanupMap.get(owner);
+    if (!cleanups) cleanupMap.set(owner, cleanups = []);
+    cleanups.push(cleanupFn);
+  }
+}
+function watch$1(source, cb, options = EMPTY_OBJ) {
+  const { immediate, deep, once, scheduler, augmentJob, call } = options;
+  const reactiveGetter = (source2) => {
+    if (deep) return source2;
+    if (/* @__PURE__ */ isShallow(source2) || deep === false || deep === 0)
+      return traverse(source2, 1);
+    return traverse(source2);
+  };
+  let effect2;
+  let getter;
+  let cleanup;
+  let boundCleanup;
+  let forceTrigger = false;
+  let isMultiSource = false;
+  if (/* @__PURE__ */ isRef(source)) {
+    getter = () => source.value;
+    forceTrigger = /* @__PURE__ */ isShallow(source);
+  } else if (/* @__PURE__ */ isReactive(source)) {
+    getter = () => reactiveGetter(source);
+    forceTrigger = true;
+  } else if (isArray(source)) {
+    isMultiSource = true;
+    forceTrigger = source.some((s) => /* @__PURE__ */ isReactive(s) || /* @__PURE__ */ isShallow(s));
+    getter = () => source.map((s) => {
+      if (/* @__PURE__ */ isRef(s)) {
+        return s.value;
+      } else if (/* @__PURE__ */ isReactive(s)) {
+        return reactiveGetter(s);
+      } else if (isFunction(s)) {
+        return call ? call(s, 2) : s();
+      } else ;
+    });
+  } else if (isFunction(source)) {
+    if (cb) {
+      getter = call ? () => call(source, 2) : source;
+    } else {
+      getter = () => {
+        if (cleanup) {
+          pauseTracking();
+          try {
+            cleanup();
+          } finally {
+            resetTracking();
+          }
+        }
+        const currentEffect = activeWatcher;
+        activeWatcher = effect2;
+        try {
+          return call ? call(source, 3, [boundCleanup]) : source(boundCleanup);
+        } finally {
+          activeWatcher = currentEffect;
+        }
+      };
+    }
+  } else {
+    getter = NOOP;
+  }
+  if (cb && deep) {
+    const baseGetter = getter;
+    const depth = deep === true ? Infinity : deep;
+    getter = () => traverse(baseGetter(), depth);
+  }
+  const scope = getCurrentScope();
+  const watchHandle = () => {
+    effect2.stop();
+    if (scope && scope.active) {
+      remove(scope.effects, effect2);
+    }
+  };
+  if (once && cb) {
+    const _cb = cb;
+    cb = (...args) => {
+      try {
+        return _cb(...args);
+      } finally {
+        watchHandle();
+      }
+    };
+  }
+  let oldValue = isMultiSource ? new Array(source.length).fill(INITIAL_WATCHER_VALUE) : INITIAL_WATCHER_VALUE;
+  const job = (immediateFirstRun) => {
+    if (!(effect2.flags & 1) || !effect2.dirty && !immediateFirstRun) {
+      return;
+    }
+    if (cb) {
+      const newValue = effect2.run();
+      if (immediateFirstRun || deep || forceTrigger || (isMultiSource ? newValue.some((v, i) => hasChanged(v, oldValue[i])) : hasChanged(newValue, oldValue))) {
+        const currentWatcher = activeWatcher;
+        pauseTracking();
+        try {
+          if (cleanup) {
+            cleanup();
+          }
+          activeWatcher = effect2;
+          const args = [
+            newValue,
+            // pass undefined as the old value when it's changed for the first time
+            oldValue === INITIAL_WATCHER_VALUE ? void 0 : isMultiSource && oldValue[0] === INITIAL_WATCHER_VALUE ? [] : oldValue,
+            boundCleanup
+          ];
+          oldValue = newValue;
+          call ? call(cb, 3, args) : (
+            // @ts-expect-error
+            cb(...args)
+          );
+        } finally {
+          activeWatcher = currentWatcher;
+          resetTracking();
+        }
+      }
+    } else {
+      effect2.run();
+    }
+  };
+  if (augmentJob) {
+    augmentJob(job);
+  }
+  effect2 = new ReactiveEffect(getter);
+  effect2.scheduler = scheduler ? () => scheduler(job, false) : job;
+  boundCleanup = (fn) => onWatcherCleanup(fn, false, effect2);
+  cleanup = effect2.onStop = () => {
+    const cleanups = cleanupMap.get(effect2);
+    if (cleanups) {
+      if (call) {
+        call(cleanups, 4);
+      } else {
+        for (const cleanup2 of cleanups) cleanup2();
+      }
+      cleanupMap.delete(effect2);
+    }
+  };
+  if (cb) {
+    if (immediate) {
+      job(true);
+    } else {
+      oldValue = effect2.run();
+    }
+  } else if (scheduler) {
+    scheduler(job.bind(null, true), true);
+  } else {
+    effect2.run();
+  }
+  watchHandle.pause = effect2.pause.bind(effect2);
+  watchHandle.resume = effect2.resume.bind(effect2);
+  watchHandle.stop = watchHandle;
+  return watchHandle;
+}
+function traverse(value, depth = Infinity, seen) {
+  if (depth <= 0 || !isObject(value) || value["__v_skip"]) {
+    return value;
+  }
+  seen = seen || /* @__PURE__ */ new Map();
+  if ((seen.get(value) || 0) >= depth) {
+    return value;
+  }
+  seen.set(value, depth);
+  depth--;
+  if (/* @__PURE__ */ isRef(value)) {
+    traverse(value.value, depth, seen);
+  } else if (isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      traverse(value[i], depth, seen);
+    }
+  } else if (isSet(value) || isMap(value)) {
+    value.forEach((v) => {
+      traverse(v, depth, seen);
+    });
+  } else if (isPlainObject(value)) {
+    for (const key in value) {
+      traverse(value[key], depth, seen);
+    }
+    for (const key of Object.getOwnPropertySymbols(value)) {
+      if (Object.prototype.propertyIsEnumerable.call(value, key)) {
+        traverse(value[key], depth, seen);
+      }
+    }
+  }
+  return value;
+}
+/**
+* @vue/runtime-core v3.5.46
+* (c) 2018-present Yuxi (Evan) You and Vue contributors
+* @license MIT
+**/
+function callWithErrorHandling(fn, instance, type, args) {
+  try {
+    return args ? fn(...args) : fn();
+  } catch (err) {
+    handleError(err, instance, type);
+  }
+}
+function callWithAsyncErrorHandling(fn, instance, type, args) {
+  if (isFunction(fn)) {
+    const res = callWithErrorHandling(fn, instance, type, args);
+    if (res && isPromise(res)) {
+      res.catch((err) => {
+        handleError(err, instance, type, void 0, true);
+      });
+    }
+    return res;
+  }
+  if (isArray(fn)) {
+    const values = [];
+    for (let i = 0; i < fn.length; i++) {
+      values.push(callWithAsyncErrorHandling(fn[i], instance, type, args));
+    }
+    return values;
+  }
+}
+function handleError(err, instance, type, throwInDev = true, isAsyncError = false) {
+  const contextVNode = instance ? instance.vnode : null;
+  const { errorHandler, throwUnhandledErrorInProduction } = instance && instance.appContext.config || EMPTY_OBJ;
+  if (instance) {
+    let cur = instance.parent;
+    const exposedInstance = instance.proxy;
+    const errorInfo = `https://vuejs.org/error-reference/#runtime-${type}`;
+    while (cur) {
+      const errorCapturedHooks = cur.ec;
+      if (errorCapturedHooks && !cur.isUnmounted && // Async failures may outlive stopped scopes whose unmount effects
+      // are deferred or discarded by Suspense.
+      (!isAsyncError || cur.scope.active)) {
+        for (let i = 0; i < errorCapturedHooks.length; i++) {
+          if (errorCapturedHooks[i](err, exposedInstance, errorInfo) === false) {
+            return;
+          }
+        }
+      }
+      cur = cur.parent;
+    }
+    if (errorHandler) {
+      pauseTracking();
+      callWithErrorHandling(errorHandler, null, 10, [
+        err,
+        exposedInstance,
+        errorInfo
+      ]);
+      resetTracking();
+      return;
+    }
+  }
+  logError(err, type, contextVNode, throwInDev, throwUnhandledErrorInProduction);
+}
+function logError(err, type, contextVNode, throwInDev = true, throwInProd = false) {
+  if (throwInProd) {
+    throw err;
+  } else {
+    console.error(err);
+  }
+}
+const queue = [];
+let flushIndex = -1;
+const pendingPostFlushCbs = [];
+let activePostFlushCbs = null;
+let postFlushIndex = 0;
+const resolvedPromise = /* @__PURE__ */ Promise.resolve();
+let currentFlushPromise = null;
+function findInsertionIndex(id) {
+  let start = flushIndex + 1;
+  let end = queue.length;
+  while (start < end) {
+    const middle = start + end >>> 1;
+    const middleJob = queue[middle];
+    const middleJobId = getId(middleJob);
+    if (middleJobId < id || middleJobId === id && middleJob.flags & 2) {
+      start = middle + 1;
+    } else {
+      end = middle;
+    }
+  }
+  return start;
+}
+function queueJob(job) {
+  if (!(job.flags & 1)) {
+    const jobId = getId(job);
+    const lastJob = queue[queue.length - 1];
+    if (!lastJob || // fast path when the job id is larger than the tail
+    !(job.flags & 2) && jobId >= getId(lastJob)) {
+      queue.push(job);
+    } else {
+      queue.splice(findInsertionIndex(jobId), 0, job);
+    }
+    job.flags |= 1;
+    queueFlush();
+  }
+}
+function queueFlush() {
+  if (!currentFlushPromise) {
+    currentFlushPromise = resolvedPromise.then(flushJobs);
+  }
+}
+function queuePostFlushCb(cb) {
+  if (!isArray(cb)) {
+    if (activePostFlushCbs && cb.id === -1) {
+      activePostFlushCbs.splice(postFlushIndex + 1, 0, cb);
+    } else if (!(cb.flags & 1)) {
+      pendingPostFlushCbs.push(cb);
+      cb.flags |= 1;
+    }
+  } else {
+    for (let i = 0; i < cb.length; i++) {
+      pendingPostFlushCbs.push(cb[i]);
+    }
+  }
+  queueFlush();
+}
+function flushPostFlushCbs(seen, skip, minUid = 0) {
+  if (pendingPostFlushCbs.length) {
+    let cbs = pendingPostFlushCbs;
+    let kept = 0;
+    const deduped = [...new Set(cbs)].sort((a, b) => getId(a) - getId(b));
+    pendingPostFlushCbs.length = kept;
+    if (activePostFlushCbs) {
+      for (let i = 0; i < deduped.length; i++) {
+        activePostFlushCbs.push(deduped[i]);
+      }
+      return;
+    }
+    activePostFlushCbs = deduped;
+    for (postFlushIndex = 0; postFlushIndex < activePostFlushCbs.length; postFlushIndex++) {
+      const cb = activePostFlushCbs[postFlushIndex];
+      if (cb.flags & 4) {
+        cb.flags &= -2;
+      }
+      if (!(cb.flags & 8)) cb();
+      cb.flags &= -2;
+    }
+    activePostFlushCbs = null;
+    postFlushIndex = 0;
+  }
+}
+const getId = (job) => job.id == null ? job.flags & 2 ? -1 : Infinity : job.id;
+function flushJobs(seen) {
+  try {
+    for (flushIndex = 0; flushIndex < queue.length; flushIndex++) {
+      const job = queue[flushIndex];
+      if (job && !(job.flags & 8)) {
+        if (false) ;
+        if (job.flags & 4) {
+          job.flags &= ~1;
+        }
+        callWithErrorHandling(
+          job,
+          job.i,
+          job.i ? 15 : 14
+        );
+        if (!(job.flags & 4)) {
+          job.flags &= ~1;
+        }
+      }
+    }
+  } finally {
+    for (; flushIndex < queue.length; flushIndex++) {
+      const job = queue[flushIndex];
+      if (job) {
+        job.flags &= -2;
+      }
+    }
+    flushIndex = -1;
+    queue.length = 0;
+    flushPostFlushCbs();
+    currentFlushPromise = null;
+    if (queue.length || pendingPostFlushCbs.length) {
+      flushJobs();
+    }
+  }
+}
+let currentRenderingInstance = null;
+let currentScopeId = null;
+function inject(key, defaultValue, treatDefaultAsFactory = false) {
+  const instance = getCurrentInstance();
+  if (instance || currentApp) {
+    let provides = instance ? instance.parent == null || instance.ce ? instance.vnode.appContext && instance.vnode.appContext.provides : instance.parent.provides : void 0;
+    if (provides && key in provides) {
+      return provides[key];
+    } else if (arguments.length > 1) {
+      return treatDefaultAsFactory && isFunction(defaultValue) ? defaultValue.call(instance && instance.proxy) : defaultValue;
+    } else ;
+  }
+}
+const ssrContextKey = /* @__PURE__ */ Symbol.for("v-scx");
+const useSSRContext = () => {
+  {
+    const ctx = inject(ssrContextKey);
+    return ctx;
+  }
+};
+function watch(source, cb, options) {
+  return doWatch(source, cb, options);
+}
+function doWatch(source, cb, options = EMPTY_OBJ) {
+  const { immediate, deep, flush, once } = options;
+  const baseWatchOptions = extend({}, options);
+  const runsImmediately = cb && immediate || !cb && flush !== "post";
+  let ssrCleanup;
+  if (isInSSRComponentSetup) {
+    if (flush === "sync") {
+      const ctx = useSSRContext();
+      ssrCleanup = ctx.__watcherHandles || (ctx.__watcherHandles = []);
+    } else if (!runsImmediately) {
+      const watchStopHandle = () => {
+      };
+      watchStopHandle.stop = NOOP;
+      watchStopHandle.resume = NOOP;
+      watchStopHandle.pause = NOOP;
+      return watchStopHandle;
+    }
+  }
+  const instance = currentInstance;
+  baseWatchOptions.call = (fn, type, args) => callWithAsyncErrorHandling(fn, instance, type, args);
+  let isPre = false;
+  if (flush === "post") {
+    baseWatchOptions.scheduler = (job) => {
+      job.i = instance;
+      queuePostRenderEffect(job, instance && instance.suspense);
+    };
+  } else if (flush !== "sync") {
+    isPre = true;
+    baseWatchOptions.scheduler = (job, isFirstRun) => {
+      if (isFirstRun) {
+        job();
+      } else {
+        queueJob(job);
+      }
+    };
+  }
+  baseWatchOptions.augmentJob = (job) => {
+    if (cb) {
+      job.flags |= 4;
+    }
+    if (isPre) {
+      job.flags |= 2;
+      if (instance) {
+        job.id = instance.uid;
+        job.i = instance;
+      }
+    }
+  };
+  const watchHandle = watch$1(source, cb, baseWatchOptions);
+  if (isInSSRComponentSetup) {
+    if (ssrCleanup) {
+      ssrCleanup.push(watchHandle);
+    } else if (runsImmediately) {
+      watchHandle();
+    }
+  }
+  return watchHandle;
+}
+const isTeleport = (type) => type.__isTeleport;
+function findNonCommentChild(children) {
+  let child = children[0];
+  if (children.length > 1) {
+    for (const c of children) {
+      if (c.type !== Comment) {
+        child = c;
+        break;
+      }
+    }
+  }
+  return child;
+}
+function getInnerChild$1(vnode) {
+  if (!isKeepAlive(vnode)) {
+    if (isTeleport(vnode.type) && vnode.children) {
+      return findNonCommentChild(vnode.children);
+    }
+    return vnode;
+  }
+  if (vnode.component) {
+    return vnode.component.subTree;
+  }
+  const { shapeFlag, children } = vnode;
+  if (children) {
+    if (shapeFlag & 16) {
+      return children[0];
+    }
+    if (shapeFlag & 32 && isFunction(children.default)) {
+      return children.default();
+    }
+  }
+}
+function setTransitionHooks(vnode, hooks) {
+  if (vnode.shapeFlag & 6 && vnode.component) {
+    vnode.transition = hooks;
+    const subTree = vnode.component.subTree;
+    setTransitionHooks(
+      isTeleport(subTree.type) ? getInnerChild$1(subTree) || subTree : subTree,
+      hooks
+    );
+  } else if (vnode.shapeFlag & 128) {
+    const suspense = vnode.suspense;
+    if (suspense) {
+      const branch = suspense.isHydrating ? suspense.pendingBranch : suspense.activeBranch;
+      if (branch) {
+        setTransitionHooks(branch, hooks.clone(branch));
+      }
+    } else {
+      vnode.ssContent.transition = hooks.clone(vnode.ssContent);
+      vnode.ssFallback.transition = hooks.clone(vnode.ssFallback);
+    }
+  } else {
+    vnode.transition = hooks;
+    if (vnode.type === Fragment && isArray(vnode.children)) {
+      const child = filterSingleRoot(vnode.children, false);
+      if (child) {
+        setTransitionHooks(child, hooks);
+      }
+    }
+  }
+}
+getGlobalThis().requestIdleCallback || ((cb) => setTimeout(cb, 1));
+getGlobalThis().cancelIdleCallback || ((id) => clearTimeout(id));
+const isKeepAlive = (vnode) => vnode.type.__isKeepAlive;
+const NULL_DYNAMIC_COMPONENT = /* @__PURE__ */ Symbol.for("v-ndc");
+let currentApp = null;
+function filterSingleRoot(children, recurse = true) {
+  let singleRoot;
+  for (let i = 0; i < children.length; i++) {
+    const child = children[i];
+    if (isVNode(child)) {
+      if (child.type !== Comment || child.children === "v-if") {
+        if (singleRoot) {
+          return;
+        } else {
+          singleRoot = child;
+        }
+      }
+    } else {
+      return;
+    }
+  }
+  return singleRoot;
+}
+const internalObjectProto = {};
+const isInternalObject = (obj) => Object.getPrototypeOf(obj) === internalObjectProto;
+const queuePostRenderEffect = queueEffectWithSuspense;
+const isSuspense = (type) => type.__isSuspense;
+function queueEffectWithSuspense(fn, suspense) {
+  if (suspense && suspense.pendingBranch) {
+    if (isArray(fn)) {
+      suspense.effects.push(...fn);
+    } else {
+      suspense.effects.push(fn);
+    }
+  } else {
+    queuePostFlushCb(fn);
+  }
+}
+const Fragment = /* @__PURE__ */ Symbol.for("v-fgt");
+const Text = /* @__PURE__ */ Symbol.for("v-txt");
+const Comment = /* @__PURE__ */ Symbol.for("v-cmt");
+function setBlockTracking(value, inVOnce = false) {
+}
+function isVNode(value) {
+  return value ? value.__v_isVNode === true : false;
+}
+const normalizeKey = ({ key }) => key != null ? key : null;
+const normalizeRef = ({
+  ref: ref3,
+  ref_key,
+  ref_for
+}) => {
+  if (typeof ref3 === "number") {
+    ref3 = "" + ref3;
+  }
+  return ref3 != null ? isString(ref3) || /* @__PURE__ */ isRef(ref3) || isFunction(ref3) ? { i: currentRenderingInstance, r: ref3, k: ref_key, f: !!ref_for } : ref3 : null;
+};
+function createBaseVNode(type, props = null, children = null, patchFlag = 0, dynamicProps = null, shapeFlag = type === Fragment ? 0 : 1, isBlockNode = false, needFullChildrenNormalization = false) {
+  const vnode = {
+    __v_isVNode: true,
+    __v_skip: true,
+    type,
+    props,
+    key: props && normalizeKey(props),
+    ref: props && normalizeRef(props),
+    scopeId: currentScopeId,
+    slotScopeIds: null,
+    children,
+    component: null,
+    suspense: null,
+    ssContent: null,
+    ssFallback: null,
+    dirs: null,
+    transition: null,
+    el: null,
+    anchor: null,
+    target: null,
+    targetStart: null,
+    targetAnchor: null,
+    staticCount: 0,
+    shapeFlag,
+    patchFlag,
+    dynamicProps,
+    dynamicChildren: null,
+    appContext: null,
+    ctx: currentRenderingInstance
+  };
+  if (needFullChildrenNormalization) {
+    normalizeChildren(vnode, children);
+    if (shapeFlag & 128) {
+      type.normalize(vnode);
+    }
+  } else if (children) {
+    vnode.shapeFlag |= isString(children) ? 8 : 16;
+  }
+  return vnode;
+}
+const createVNode = _createVNode;
+function _createVNode(type, props = null, children = null, patchFlag = 0, dynamicProps = null, isBlockNode = false) {
+  if (!type || type === NULL_DYNAMIC_COMPONENT) {
+    type = Comment;
+  }
+  if (isVNode(type)) {
+    const cloned = cloneVNode(
+      type,
+      props,
+      true
+      /* mergeRef: true */
+    );
+    if (children) {
+      normalizeChildren(cloned, children);
+    }
+    cloned.patchFlag = -2;
+    return cloned;
+  }
+  if (isClassComponent(type)) {
+    type = type.__vccOpts;
+  }
+  if (props) {
+    props = guardReactiveProps(props);
+    let { class: klass, style } = props;
+    if (klass && !isString(klass)) {
+      props.class = normalizeClass(klass);
+    }
+    if (isObject(style)) {
+      if (/* @__PURE__ */ isProxy(style) && !isArray(style)) {
+        style = extend({}, style);
+      }
+      props.style = normalizeStyle(style);
+    }
+  }
+  const shapeFlag = isString(type) ? 1 : isSuspense(type) ? 128 : isTeleport(type) ? 64 : isObject(type) ? 4 : isFunction(type) ? 2 : 0;
+  return createBaseVNode(
+    type,
+    props,
+    children,
+    patchFlag,
+    dynamicProps,
+    shapeFlag,
+    isBlockNode,
+    true
+  );
+}
+function guardReactiveProps(props) {
+  if (!props) return null;
+  if (/* @__PURE__ */ isProxy(props)) return extend({}, props);
+  return isInternalObject(props) ? extend({}, props[rawAttrsKey] || props) : props;
+}
+function cloneVNode(vnode, extraProps, mergeRef = false, cloneTransition = false) {
+  const { props, ref: ref3, patchFlag, children, transition } = vnode;
+  const mergedProps = extraProps ? mergeProps(props || {}, extraProps) : props;
+  const cloned = {
+    __v_isVNode: true,
+    __v_skip: true,
+    type: vnode.type,
+    props: mergedProps,
+    key: mergedProps && normalizeKey(mergedProps),
+    ref: extraProps && extraProps.ref ? (
+      // #2078 in the case of <component :is="vnode" ref="extra"/>
+      // if the vnode itself already has a ref, cloneVNode will need to merge
+      // the refs so the single vnode can be set on multiple refs
+      mergeRef && ref3 ? isArray(ref3) ? ref3.concat(normalizeRef(extraProps)) : [ref3, normalizeRef(extraProps)] : normalizeRef(extraProps)
+    ) : ref3,
+    scopeId: vnode.scopeId,
+    slotScopeIds: vnode.slotScopeIds,
+    children,
+    target: vnode.target,
+    targetStart: vnode.targetStart,
+    targetAnchor: vnode.targetAnchor,
+    staticCount: vnode.staticCount,
+    shapeFlag: vnode.shapeFlag,
+    // if the vnode is cloned with extra props, we can no longer assume its
+    // existing patch flag to be reliable and need to add the FULL_PROPS flag.
+    // note: preserve flag for fragments since they use the flag for children
+    // fast paths only.
+    patchFlag: extraProps && vnode.type !== Fragment ? patchFlag === -1 ? 16 : patchFlag | 16 : patchFlag,
+    dynamicProps: vnode.dynamicProps,
+    dynamicChildren: vnode.dynamicChildren,
+    appContext: vnode.appContext,
+    dirs: vnode.dirs,
+    transition,
+    // These should technically only be non-null on mounted VNodes. However,
+    // they *should* be copied for kept-alive vnodes. So we just always copy
+    // them since them being non-null during a mount doesn't affect the logic as
+    // they will simply be overwritten.
+    component: vnode.component,
+    suspense: vnode.suspense,
+    ssContent: vnode.ssContent && cloneVNode(vnode.ssContent),
+    ssFallback: vnode.ssFallback && cloneVNode(vnode.ssFallback),
+    placeholder: vnode.placeholder,
+    el: vnode.el,
+    anchor: vnode.anchor,
+    ctx: vnode.ctx,
+    ce: vnode.ce,
+    cacheIndex: vnode.cacheIndex
+  };
+  if (transition && cloneTransition) {
+    setTransitionHooks(
+      cloned,
+      transition.clone(cloned)
+    );
+  }
+  return cloned;
+}
+function createTextVNode(text = " ", flag = 0) {
+  return createVNode(Text, null, text, flag);
+}
+function normalizeChildren(vnode, children) {
+  let type = 0;
+  const { shapeFlag } = vnode;
+  if (children == null) {
+    children = null;
+  } else if (isArray(children)) {
+    type = 16;
+  } else if (typeof children === "object") {
+    if (shapeFlag & (1 | 64)) {
+      const slot = children.default;
+      if (slot) {
+        slot._c && (slot._d = false);
+        normalizeChildren(vnode, slot());
+        slot._c && (slot._d = true);
+      }
+      return;
+    } else {
+      type = 32;
+      const slotFlag = children._;
+      if (!slotFlag && !isInternalObject(children)) {
+        children._ctx = currentRenderingInstance;
+      }
+    }
+  } else if (isFunction(children)) {
+    if (shapeFlag & (1 | 64)) {
+      normalizeChildren(vnode, { default: children });
+      return;
+    }
+    children = { default: children, _ctx: currentRenderingInstance };
+    type = 32;
+  } else {
+    children = String(children);
+    if (shapeFlag & 64) {
+      type = 16;
+      children = [createTextVNode(children)];
+    } else {
+      type = 8;
+    }
+  }
+  vnode.children = children;
+  vnode.shapeFlag |= type;
+}
+function mergeProps(...args) {
+  const ret = {};
+  for (let i = 0; i < args.length; i++) {
+    const toMerge = args[i];
+    for (const key in toMerge) {
+      if (key === "class") {
+        if (ret.class !== toMerge.class) {
+          ret.class = normalizeClass([ret.class, toMerge.class]);
+        }
+      } else if (key === "style") {
+        ret.style = normalizeStyle([ret.style, toMerge.style]);
+      } else if (isOn(key)) {
+        const existing = ret[key];
+        const incoming = toMerge[key];
+        if (incoming && existing !== incoming && !(isArray(existing) && existing.includes(incoming))) {
+          ret[key] = existing ? [].concat(existing, incoming) : incoming;
+        } else if (incoming == null && existing == null && // mergeProps({ 'onUpdate:modelValue': undefined }) should not retain
+        // the model listener.
+        !isModelListener(key)) {
+          ret[key] = incoming;
+        }
+      } else if (key !== "") {
+        ret[key] = toMerge[key];
+      }
+    }
+  }
+  return ret;
+}
+let currentInstance = null;
+const getCurrentInstance = () => currentInstance || currentRenderingInstance;
+{
+  const g = getGlobalThis();
+  const registerGlobalSetter = (key, setter) => {
+    let setters;
+    if (!(setters = g[key])) setters = g[key] = [];
+    setters.push(setter);
+    return (v) => {
+      if (setters.length > 1) setters.forEach((set) => set(v));
+      else setters[0](v);
+    };
+  };
+  registerGlobalSetter(
+    `__VUE_INSTANCE_SETTERS__`,
+    (v) => currentInstance = v
+  );
+  registerGlobalSetter(
+    `__VUE_SSR_SETTERS__`,
+    (v) => isInSSRComponentSetup = v
+  );
+}
+let isInSSRComponentSetup = false;
+const rawAttrsKey = /* @__PURE__ */ Symbol();
+function isClassComponent(value) {
+  return isFunction(value) && "__vccOpts" in value;
+}
+const computed = (getterOrOptions, debugOptions) => {
+  const c = /* @__PURE__ */ computed$1(getterOrOptions, debugOptions, isInSSRComponentSetup);
+  return c;
+};
+function h$1(type, propsOrChildren, children) {
+  try {
+    setBlockTracking(-1);
+    const l = arguments.length;
+    if (l === 2) {
+      if (isObject(propsOrChildren) && !isArray(propsOrChildren)) {
+        if (isVNode(propsOrChildren)) {
+          return createVNode(type, null, [propsOrChildren]);
+        }
+        return createVNode(type, propsOrChildren);
+      } else {
+        return createVNode(type, null, propsOrChildren);
+      }
+    } else {
+      if (l > 3) {
+        children = Array.prototype.slice.call(arguments, 2);
+      } else if (l === 3 && isVNode(children)) {
+        children = [children];
+      }
+      return createVNode(type, propsOrChildren, children);
+    }
+  } finally {
+  }
+}
+const REQUEST_TIMEOUT_MS = 15e3;
+class ApiError extends Error {
+  constructor(kind, detail, status = 0) {
+    super(detail || kind);
+    this.name = "ApiError";
+    this.kind = kind;
+    this.detail = detail || "";
+    this.status = status;
+  }
+}
+function normalizeBaseUrl(value) {
+  let text = String(value ?? "").trim();
+  if (!text) return "";
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text) && !/^https?:\/\//i.test(text)) {
+    throw new ApiError("config", "Worker URL must use HTTP or HTTPS");
+  }
+  if (!/^https?:\/\//i.test(text)) text = `https://${text}`;
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    throw new ApiError("config", "Invalid Worker URL");
+  }
+  if (url.protocol !== "http:" && url.protocol !== "https:") {
+    throw new ApiError("config", "Worker URL must use HTTP or HTTPS");
+  }
+  url.username = "";
+  url.password = "";
+  url.search = "";
+  url.hash = "";
+  url.pathname = url.pathname.replace(/\/+$/, "");
+  return url.toString().replace(/\/+$/, "");
+}
+function joinUrl(baseUrl, path) {
+  return `${baseUrl.replace(/\/+$/, "")}${path}`;
+}
+async function fetchJson(url, { headers = {}, signal, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
+  const controller = new AbortController();
+  const abort = () => controller.abort(signal?.reason);
+  signal?.throwIfAborted();
+  signal?.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { headers, signal: controller.signal });
+    if (!response.ok) {
+      const status = response.status;
+      void response.body?.cancel?.().catch(() => {
+      });
+      if (status === 401) {
+        throw new ApiError("auth", "Unauthorized", status);
+      }
+      if (status === 403) {
+        throw new ApiError("http", "HTTP 403 · check Cloudflare or Turnstile rules", status);
+      }
+      if (status === 409) {
+        throw new ApiError("http", "Server database upgrade required", status);
+      }
+      throw new ApiError("http", `HTTP ${status}`, status);
+    }
+    try {
+      return await response.json();
+    } catch {
+      throw new ApiError("http", "Invalid JSON response", response.status);
+    }
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (signal?.aborted) throw error;
+    throw new ApiError("connect", error instanceof Error ? error.message : String(error));
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
+}
+function classifyApiError(error) {
+  if (error instanceof ApiError) return { kind: error.kind, detail: error.detail };
+  return {
+    kind: "connect",
+    detail: error instanceof Error ? error.message : String(error)
+  };
+}
+function createCfsmClient(getConfig) {
+  function requestHeaders() {
+    const { appPassword } = getConfig();
+    const headers = { Accept: "application/json" };
+    if (appPassword) headers["X-App-Password"] = appPassword;
+    return headers;
+  }
+  function baseUrl() {
+    const { baseUrl: value } = getConfig();
+    const normalized = normalizeBaseUrl(value);
+    if (!normalized) throw new ApiError("config", "Worker URL is required");
+    return normalized;
+  }
+  async function getServers(signal) {
+    const data = await fetchJson(joinUrl(baseUrl(), "/api/servers"), {
+      headers: requestHeaders(),
+      signal
+    });
+    if (!data || !Array.isArray(data.servers)) {
+      throw new ApiError("http", "Unexpected /api/servers response");
+    }
+    return data;
+  }
+  async function getServer(id, signal) {
+    if (!id) throw new ApiError("config", "Server ID is required");
+    return fetchJson(
+      `${joinUrl(baseUrl(), "/api/server")}?id=${encodeURIComponent(id)}`,
+      { headers: requestHeaders(), signal }
+    );
+  }
+  async function getHistory(id, hours, signal) {
+    if (!id) throw new ApiError("config", "Server ID is required");
+    const data = await fetchJson(
+      `${joinUrl(baseUrl(), "/api/history/all")}?id=${encodeURIComponent(id)}&hours=${encodeURIComponent(hours)}`,
+      { headers: requestHeaders(), signal }
+    );
+    if (!Array.isArray(data)) {
+      throw new ApiError("http", "Unexpected /api/history/all response");
+    }
+    return data;
+  }
+  return {
+    getServers,
+    getServer,
+    getHistory,
+    reset() {
+    }
+  };
+}
+const PERIODS = {
+  "1h": { hours: 1, ms: 36e5, label: "1h" },
+  "12h": { hours: 12, ms: 432e5, label: "12h" },
+  "24h": { hours: 24, ms: 864e5, label: "24h" },
+  "7d": { hours: 168, ms: 6048e5, label: "7d" }
+};
+const CACHE_TTL_MS = 3e4;
+function createHistoryLoader(client2, hooks) {
+  const cache = /* @__PURE__ */ new Map();
+  let version = 0;
+  let activeAbort = null;
+  const cacheKey = (id, period) => `${hooks.getConnectionKey()}|${id}|${period}`;
+  function cancel() {
+    version++;
+    activeAbort?.abort();
+    activeAbort = null;
+    hooks.setLoading(false);
+  }
+  function clear() {
+    cancel();
+    cache.clear();
+  }
+  async function load(id, period, { silent = false } = {}) {
+    if (!hooks.hasSystem(id)) return;
+    activeAbort?.abort();
+    const controller = new AbortController();
+    activeAbort = controller;
+    const run = ++version;
+    const connection = hooks.getConnectionKey();
+    const key = cacheKey(id, period);
+    const cached = cache.get(key);
+    const current = hooks.getCurrentDetail();
+    if (cached && (current?.id !== id || current.period !== period)) {
+      hooks.setDetail(cached);
+    }
+    if (!silent && !cached) hooks.setLoading(true);
+    const isCurrent = () => {
+      const target = hooks.getActiveTarget();
+      return !controller.signal.aborted && run === version && id === target.id && period === target.period && connection === hooks.getConnectionKey();
+    };
+    try {
+      const rows = await client2.getHistory(id, PERIODS[period].hours, controller.signal);
+      if (!isCurrent()) return;
+      const detail = { id, period, rows, loadedAt: Date.now(), error: "" };
+      cache.set(key, detail);
+      hooks.setDetail(detail);
+    } catch (error) {
+      if (!isCurrent()) return;
+      const { kind, detail: errorText } = classifyApiError(error);
+      const lang = hooks.getLang?.() ?? "en";
+      const message = kind === "auth" ? period === "7d" ? lang === "zh" ? "7 天历史需要 App 访问口令" : "App Password required for 7-day history" : lang === "zh" ? "App 访问口令无效或缺失" : "Invalid or missing App Password" : errorText;
+      const previous = cached ?? { id, period, rows: [], loadedAt: 0, error: "" };
+      const detail = { ...previous, id, period, error: message, loadedAt: Date.now() };
+      cache.set(key, detail);
+      hooks.setDetail(detail);
+    } finally {
+      if (run === version) {
+        hooks.setLoading(false);
+        if (activeAbort === controller) activeAbort = null;
+      }
+    }
+  }
+  function open(id, period) {
+    const cached = cache.get(cacheKey(id, period));
+    if (cached) {
+      hooks.setDetail(cached);
+      if (Date.now() - cached.loadedAt < CACHE_TTL_MS) {
+        hooks.setLoading(false);
+        return Promise.resolve();
+      }
+      return load(id, period, { silent: true });
+    }
+    hooks.setDetail(null);
+    return load(id, period);
+  }
+  return { open, load, cancel, clear };
+}
+const KB = 1024;
+const MB = KB * 1024;
+const GB = MB * 1024;
+const TB = GB * 1024;
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+function toNumber(value, fallback = 0) {
+  if (value === null || value === void 0 || value === "") return fallback;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+function finiteNonNeg(value) {
+  if (value === null || value === void 0 || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
+}
+function percent(used, total) {
+  const u = toNumber(used);
+  const t2 = toNumber(total);
+  return t2 > 0 ? clamp(u / t2 * 100, 0, 100) : 0;
+}
+function normalizeTimestamp(value) {
+  if (value === null || value === void 0 || value === "") return 0;
+  if (typeof value === "string" && !/^\d+(\.\d+)?$/.test(value.trim())) {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) return 0;
+  return number < 1e10 ? number * 1e3 : number;
+}
+function formatBytes(bytes, { compact = false, decimals } = {}) {
+  const value = finiteNonNeg(bytes);
+  if (value === null) return "—";
+  if (value === 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+  let size = value;
+  let index2 = 0;
+  while (size >= 1024 && index2 < units.length - 1) {
+    size /= 1024;
+    index2++;
+  }
+  const digits = decimals !== void 0 ? decimals : size >= 100 || index2 === 0 ? 0 : size >= 10 ? 1 : 2;
+  const text = String(Number(size.toFixed(digits)));
+  return compact ? `${text}${units[index2]}` : `${text} ${units[index2]}`;
+}
+function formatShortBytes(bytes) {
+  const text = formatBytes(bytes, { compact: true });
+  return text === "—" ? text : text.replace(/B$/, "");
+}
+function formatRate(bytesPerSecond, compact = false) {
+  const value = finiteNonNeg(bytesPerSecond);
+  if (value === null) return "—";
+  return compact ? `${formatShortBytes(value)}/s` : `${formatBytes(value)}/s`;
+}
+function formatShortRate(bytesPerSecond) {
+  const value = finiteNonNeg(bytesPerSecond);
+  return value === null ? "—" : formatShortBytes(value);
+}
+function formatMemoryMb(mb) {
+  const value = finiteNonNeg(mb);
+  return value === null ? "—" : formatBytes(value * MB);
+}
+function formatPercent(value, digits = 0) {
+  const number = Number(value);
+  return Number.isFinite(number) ? `${number.toFixed(digits)}%` : "—";
+}
+function formatUptime(ms, lang) {
+  const value = Number(ms);
+  if (!Number.isFinite(value) || value <= 0) return "—";
+  const minutes = Math.floor(value / 6e4);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor(minutes % 1440 / 60);
+  const mins = minutes % 60;
+  if (days > 0) return lang === "zh" ? `${days}天${hours}时` : `${days}d ${hours}h`;
+  if (hours > 0) return lang === "zh" ? `${hours}时${mins}分` : `${hours}h ${mins}m`;
+  if (mins > 0) return lang === "zh" ? `${mins}分` : `${mins}m`;
+  return lang === "zh" ? "不到 1 分钟" : "<1m";
+}
+function clock$1(ts) {
+  if (!ts) return "—";
+  return new Date(ts).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  });
+}
+function ago(ts, lang) {
+  if (!ts) return lang === "zh" ? "从未" : "never";
+  const seconds = Math.round((ts - Date.now()) / 1e3);
+  const abs = Math.abs(seconds);
+  const later = seconds > 0;
+  if (abs < 45) return lang === "zh" ? "刚刚" : "just now";
+  const [value, zh, en] = abs < 3600 ? [Math.round(abs / 60), "分钟", "min"] : abs < 86400 ? [Math.round(abs / 3600), "小时", "hr"] : [Math.round(abs / 86400), "天", "days"];
+  if (lang === "zh") return `${value} ${zh}${later ? "后" : "前"}`;
+  return `${value} ${en} ${later ? "from now" : "ago"}`;
+}
+function parseTrafficLimit(value) {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value > 0 ? value * GB : 0;
+  }
+  const raw = String(value ?? "").trim().toUpperCase();
+  if (!raw) return 0;
+  const number = Number.parseFloat(raw);
+  if (!Number.isFinite(number) || number <= 0) return 0;
+  if (raw.includes("TB")) return number * TB;
+  if (raw.includes("MB")) return number * MB;
+  if (raw.includes("KB")) return number * KB;
+  if (raw.includes("GB")) return number * GB;
+  return number * GB;
+}
+function trafficUsed(server) {
+  const rx = toNumber(server?.net_rx_monthly);
+  const tx = toNumber(server?.net_tx_monthly);
+  const type = server?.traffic_calc_type || "total";
+  if (type === "dl") return rx;
+  if (type === "ul") return tx;
+  if (type === "max") return Math.max(rx, tx);
+  return rx + tx;
+}
+function parseLoad(value) {
+  if (Array.isArray(value) && value.length >= 3) {
+    const values = value.slice(0, 3).map(Number);
+    return values.every(Number.isFinite) ? values : null;
+  }
+  if (typeof value === "string") {
+    const values = value.trim().split(/\s+/).slice(0, 3).map(Number);
+    return values.length === 3 && values.every(Number.isFinite) ? values : null;
+  }
+  return null;
+}
+function parseGpu(value) {
+  let list = value;
+  if (typeof value === "string") {
+    if (!value.trim()) return [];
+    try {
+      list = JSON.parse(value);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+  return list.filter((item) => item && typeof item === "object").map((item, index2) => ({
+    id: String(item.id ?? index2),
+    name: String(item.name ?? `GPU ${index2 + 1}`),
+    util: toNumber(item.info),
+    memUsed: finiteNonNeg(item.mem_used),
+    memTotal: finiteNonNeg(item.mem_total),
+    power: finiteNonNeg(item.power)
+  }));
+}
+function daysUntil(dateValue) {
+  const match = String(dateValue ?? "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return null;
+  const end = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  if (Number.isNaN(end.getTime())) return null;
+  return Math.ceil((end.getTime() - Date.now()) / 864e5);
+}
+function statusTone(status) {
+  if (status === "up") return "success";
+  if (status === "down") return "danger";
+  if (status === "pending") return "warning";
+  return "muted";
+}
+function statusWord(status, lang) {
+  if (status === "up") return lang === "zh" ? "在线" : "Online";
+  if (status === "down") return lang === "zh" ? "离线" : "Offline";
+  if (status === "pending") return lang === "zh" ? "等待上报" : "Pending";
+  return lang === "zh" ? "未知" : "Unknown";
+}
+const ONLINE_THRESHOLD_MS = 3e5;
+function normalizeServer(raw, now = Date.now()) {
+  const lastSeen = normalizeTimestamp(raw?.report_timestamp) || normalizeTimestamp(raw?.last_updated);
+  const online = lastSeen > 0 && now - lastSeen < ONLINE_THRESHOLD_MS;
+  const status = lastSeen === 0 ? "pending" : online ? "up" : "down";
+  const ramTotal = toNumber(raw?.ram_total);
+  const ramUsed = toNumber(raw?.ram_used);
+  const diskTotal = toNumber(raw?.disk_total);
+  const diskUsed = toNumber(raw?.disk_used);
+  const netIn = finiteNonNeg(raw?.net_in_speed) ?? 0;
+  const netOut = finiteNonNeg(raw?.net_out_speed) ?? 0;
+  const bootTime = normalizeTimestamp(raw?.boot_time);
+  const trafficLimit = parseTrafficLimit(raw?.traffic_limit);
+  const usedTraffic = trafficUsed(raw);
+  const diskIo = raw?.disk && typeof raw.disk === "object" && !Array.isArray(raw.disk) ? {
+    readBps: toNumber(raw.disk.read_bps),
+    writeBps: toNumber(raw.disk.write_bps),
+    readIops: toNumber(raw.disk.read_iops),
+    writeIops: toNumber(raw.disk.write_iops),
+    awaitMs: toNumber(raw.disk.await_ms),
+    util: toNumber(raw.disk.util)
+  } : null;
+  return {
+    id: String(raw?.id ?? ""),
+    name: String(raw?.name || raw?.id || "Server"),
+    group: String(raw?.server_group ?? ""),
+    region: String(raw?.region ?? ""),
+    sortOrder: toNumber(raw?.sort_order),
+    status,
+    online,
+    lastSeen,
+    cpu: clamp(toNumber(raw?.cpu), 0, 100),
+    mem: percent(ramUsed, ramTotal),
+    disk: percent(diskUsed, diskTotal),
+    swap: percent(raw?.swap_used, raw?.swap_total),
+    ramUsed,
+    ramTotal,
+    diskUsed,
+    diskTotal,
+    netIn,
+    netOut,
+    bandwidth: netIn + netOut,
+    netRx: toNumber(raw?.net_rx),
+    netTx: toNumber(raw?.net_tx),
+    monthlyRx: toNumber(raw?.net_rx_monthly),
+    monthlyTx: toNumber(raw?.net_tx_monthly),
+    load: parseLoad(raw?.load_avg),
+    cores: toNumber(raw?.cpu_cores),
+    cpuInfo: String(raw?.cpu_info ?? ""),
+    os: String(raw?.os ?? ""),
+    kernel: String(raw?.kernel_version ?? ""),
+    arch: String(raw?.arch ?? ""),
+    gpus: parseGpu(raw?.gpu_info),
+    processes: toNumber(raw?.processes),
+    tcp: toNumber(raw?.tcp_conn),
+    udp: toNumber(raw?.udp_conn),
+    ping: {
+      ct: raw?.ping_ct,
+      cu: raw?.ping_cu,
+      cm: raw?.ping_cm,
+      bd: raw?.ping_bd,
+      node1: raw?.ping_node_1,
+      node2: raw?.ping_node_2,
+      node3: raw?.ping_node_3,
+      node4: raw?.ping_node_4
+    },
+    loss: {
+      ct: raw?.loss_ct,
+      cu: raw?.loss_cu,
+      cm: raw?.loss_cm,
+      bd: raw?.loss_bd,
+      node1: raw?.loss_node_1,
+      node2: raw?.loss_node_2,
+      node3: raw?.loss_node_3,
+      node4: raw?.loss_node_4
+    },
+    pingHistory: Array.isArray(raw?.ping) ? raw.ping : [],
+    lossHistory: Array.isArray(raw?.loss) ? raw.loss : [],
+    diskIo,
+    bootTime,
+    uptimeMs: bootTime > 0 ? Math.max(0, now - bootTime) : 0,
+    trafficLimit,
+    trafficUsed: usedTraffic,
+    trafficPercent: trafficLimit > 0 ? percent(usedTraffic, trafficLimit) : 0,
+    trafficCalcType: String(raw?.traffic_calc_type ?? "total"),
+    resetDay: toNumber(raw?.reset_day),
+    expireDate: String(raw?.expire_date ?? ""),
+    daysLeft: daysUntil(raw?.expire_date),
+    price: String(raw?.price ?? ""),
+    billingCycle: String(raw?.billing_cycle ?? ""),
+    currency: String(raw?.currency ?? ""),
+    agentVersion: String(raw?.agent_version ?? ""),
+    hidden: raw?.is_hidden === "1" || raw?.is_hidden === 1,
+    raw
+  };
+}
+function summarizeFleet(systems) {
+  let up = 0;
+  let down = 0;
+  let pending = 0;
+  let cpuSum = 0;
+  let memSum = 0;
+  let liveCount = 0;
+  let totalNetIn = 0;
+  let totalNetOut = 0;
+  for (const system of systems) {
+    if (system.status === "up") {
+      up++;
+      cpuSum += system.cpu;
+      memSum += system.mem;
+      liveCount++;
+      totalNetIn += system.netIn;
+      totalNetOut += system.netOut;
+    } else if (system.status === "down") {
+      down++;
+    } else {
+      pending++;
+    }
+  }
+  return {
+    total: systems.length,
+    up,
+    down,
+    pending,
+    avgCpu: liveCount > 0 ? cpuSum / liveCount : 0,
+    avgMem: liveCount > 0 ? memSum / liveCount : 0,
+    totalNetIn,
+    totalNetOut,
+    totalBandwidth: totalNetIn + totalNetOut
+  };
+}
+function severityRank(system) {
+  if (system.status === "up") {
+    const peak = Math.max(system.cpu, system.mem, system.disk);
+    if (peak >= 90) return 0.5;
+    if (peak >= 65) return 1.5;
+    return 2;
+  }
+  if (system.status === "down") return 0;
+  if (system.status === "pending") return 1;
+  return 3;
+}
+function sortSystems(list, sortKey, descending) {
+  const sorted = [...list];
+  if (sortKey === "severity") {
+    return sorted.sort((a, b) => {
+      const rank = severityRank(a) - severityRank(b);
+      if (rank !== 0) return rank;
+      const peakA = a.status === "up" ? Math.max(a.cpu, a.mem, a.disk) : 0;
+      const peakB = b.status === "up" ? Math.max(b.cpu, b.mem, b.disk) : 0;
+      if (peakA !== peakB) return peakB - peakA;
+      return a.name.localeCompare(b.name);
+    });
+  }
+  const direction = descending ? -1 : 1;
+  return sorted.sort((a, b) => {
+    if (sortKey === "name") return direction * a.name.localeCompare(b.name);
+    const onlineRank = Number(b.status === "up") - Number(a.status === "up");
+    if (onlineRank !== 0) return onlineRank;
+    const value = (system) => {
+      if (system.status !== "up") return -1;
+      if (sortKey === "cpu") return system.cpu;
+      if (sortKey === "mem") return system.mem;
+      if (sortKey === "disk") return system.disk;
+      return system.bandwidth;
+    };
+    const diff = value(a) - value(b);
+    if (diff !== 0) return direction * diff;
+    return a.name.localeCompare(b.name);
+  });
+}
+function buildAttention(systems, threshold, lang) {
+  const items = [];
+  const add = (item) => items.push(item);
+  for (const system of systems) {
+    if (system.status === "down") {
+      add({
+        id: `offline-${system.id}`,
+        kind: "offline",
+        severity: "critical",
+        title: system.name,
+        detail: lang === "zh" ? "离线" : "Offline",
+        systemId: system.id
+      });
+    }
+    if (threshold > 0 && system.status === "up") {
+      const metrics = [
+        { key: "cpu", label: "CPU", value: system.cpu },
+        { key: "mem", label: lang === "zh" ? "内存" : "Memory", value: system.mem },
+        { key: "disk", label: lang === "zh" ? "磁盘" : "Disk", value: system.disk }
+      ];
+      for (const metric of metrics) {
+        if (metric.value < threshold) continue;
+        add({
+          id: `threshold-${system.id}-${metric.key}`,
+          kind: "threshold",
+          severity: metric.value >= 90 ? "critical" : "warning",
+          title: `${system.name} · ${metric.label}`,
+          detail: formatPercent(metric.value),
+          systemId: system.id
+        });
+      }
+      if (system.trafficLimit > 0 && system.trafficPercent >= threshold) {
+        add({
+          id: `traffic-${system.id}`,
+          kind: "traffic",
+          severity: system.trafficPercent >= 100 ? "critical" : "warning",
+          title: `${system.name} · ${lang === "zh" ? "月流量" : "Traffic"}`,
+          detail: formatPercent(system.trafficPercent),
+          systemId: system.id
+        });
+      }
+    }
+    if (system.daysLeft !== null && system.daysLeft <= 7) {
+      add({
+        id: `expiry-${system.id}`,
+        kind: "expiry",
+        severity: system.daysLeft <= 0 ? "critical" : "warning",
+        title: `${system.name} · ${lang === "zh" ? "到期" : "Expiry"}`,
+        detail: system.daysLeft <= 0 ? lang === "zh" ? "已到期" : "Expired" : lang === "zh" ? `${system.daysLeft} 天` : `${system.daysLeft}d`,
+        systemId: system.id
+      });
+    }
+  }
+  const rank = { critical: 0, warning: 1 };
+  return items.sort(
+    (a, b) => rank[a.severity] - rank[b.severity] || a.title.localeCompare(b.title)
+  );
+}
+function buildSummaryText(system, lang) {
+  const lines = [
+    `${system.name} (${statusWord(system.status, lang)})`,
+    system.status === "up" ? `CPU ${formatPercent(system.cpu)} | ${lang === "zh" ? "内存" : "MEM"} ${formatPercent(system.mem)} | ${lang === "zh" ? "磁盘" : "DISK"} ${formatPercent(system.disk)}` : "",
+    system.status === "up" ? `${lang === "zh" ? "网络" : "Net"}: ↓ ${formatRate(system.netIn)} · ↑ ${formatRate(system.netOut)}` : "",
+    system.load ? `Load: ${system.load.map((value) => value.toFixed(2)).join(" / ")}` : "",
+    system.uptimeMs > 0 ? `${lang === "zh" ? "运行" : "Uptime"}: ${formatUptime(system.uptimeMs, lang)}` : "",
+    system.os || system.kernel ? `OS: ${[system.os, system.kernel].filter(Boolean).join(" · ")}` : "",
+    system.ramTotal > 0 ? `${lang === "zh" ? "内存" : "Memory"}: ${formatMemoryMb(system.ramUsed)} / ${formatMemoryMb(system.ramTotal)}` : "",
+    system.diskTotal > 0 ? `${lang === "zh" ? "磁盘" : "Disk"}: ${formatMemoryMb(system.diskUsed)} / ${formatMemoryMb(system.diskTotal)}` : "",
+    system.trafficLimit > 0 ? `${lang === "zh" ? "月流量" : "Traffic"}: ${formatBytes(system.trafficUsed)} / ${formatBytes(system.trafficLimit)} (${formatPercent(system.trafficPercent)})` : "",
+    system.expireDate ? `${lang === "zh" ? "到期" : "Expires"}: ${system.expireDate}` : ""
+  ];
+  return lines.filter(Boolean).join("\n");
+}
+function createAlertMonitor({ notify }) {
+  let baseline = /* @__PURE__ */ new Map();
+  let activeAlerts = /* @__PURE__ */ new Set();
+  let started = false;
+  function reset() {
+    baseline = /* @__PURE__ */ new Map();
+    activeAlerts = /* @__PURE__ */ new Set();
+    started = false;
+  }
+  function process(systems, threshold, enabled, lang) {
+    const currentStatus = new Map(systems.map((system) => [system.id, system.status]));
+    const currentAlerts = new Set(
+      buildAttention(systems, threshold, lang).filter((item) => item.kind === "threshold" || item.kind === "traffic").map((item) => item.id)
+    );
+    if (started && enabled) {
+      for (const system of systems) {
+        const previous = baseline.get(system.id);
+        if (previous === "up" && system.status === "down") {
+          notify({
+            title: lang === "zh" ? "主机离线" : "Server offline",
+            body: system.name,
+            tag: `cfsm-sys-${system.id}`
+          });
+        } else if (previous === "down" && system.status === "up") {
+          notify({
+            title: lang === "zh" ? "主机已恢复" : "Server recovered",
+            body: system.name,
+            tag: `cfsm-sys-${system.id}`
+          });
+        }
+      }
+      const attention = buildAttention(systems, threshold, lang);
+      for (const item of attention) {
+        if (item.kind !== "threshold" && item.kind !== "traffic") continue;
+        if (activeAlerts.has(item.id)) continue;
+        notify({
+          title: item.title,
+          body: item.detail,
+          tag: `cfsm-sys-${item.systemId}`
+        });
+      }
+    }
+    baseline = currentStatus;
+    activeAlerts = currentAlerts;
+    started = true;
+  }
+  return { process, reset };
+}
+const DEFAULT_DEMAND = {
+  known: false,
+  tray: true,
+  panel: true,
+  notch: void 0,
+  widget: { known: false, families: [] }
+};
+const DEFAULT_CAPS = {
+  trayContent: false,
+  trayContentIcon: false,
+  notch: false,
+  notchActivity: false,
+  notchSetState: false,
+  widgetChart: false
+};
+const CAP_MAP = [
+  ["trayContent", "render.tray.content"],
+  ["trayContentIcon", "render.tray.content.icon"],
+  ["notch", "render.notch"],
+  ["notchActivity", "render.notch.activity"],
+  ["notchSetState", "notch.setState"],
+  ["widgetChart", "render.widget.chart"]
+];
+const appLanguage = /* @__PURE__ */ ref("en");
+function safeCall(fn, fallback) {
+  try {
+    return fn();
+  } catch {
+    return fallback;
+  }
+}
+function t(lang, zh, en) {
+  return lang === "zh" ? zh : en;
+}
+function langOf(env) {
+  const value = env?.inputs?.lang;
+  if (value === "zh" || value === "en") return value;
+  return appLanguage.value;
+}
+async function initLanguage() {
+  try {
+    if (await $metrix.caniuse?.("app.locale")) {
+      const locale2 = await $metrix.system("app.locale");
+      appLanguage.value = /^zh(?:$|-)/i.test(locale2) ? "zh" : "en";
+      return;
+    }
+  } catch {
+  }
+  const locale = safeCall(() => navigator.language || "en", "en");
+  appLanguage.value = /^zh(?:$|-)/i.test(locale) ? "zh" : "en";
+}
+function readSecret(name) {
+  return safeCall(() => $metrix.secret(name), "");
+}
+function readOutputDemand() {
+  return safeCall(() => {
+    const demand = $metrix.outputs?.();
+    if (!demand) return DEFAULT_DEMAND;
+    return {
+      ...DEFAULT_DEMAND,
+      ...demand,
+      widget: { ...DEFAULT_DEMAND.widget, ...demand.widget ?? {} },
+      known: true
+    };
+  }, DEFAULT_DEMAND);
+}
+function isPlusHost() {
+  return safeCall(() => $metrix.subscription?.() === "plus", false);
+}
+function invalidateHost() {
+  safeCall(() => $metrix.invalidate(), void 0);
+}
+function scheduleHost(delayMs) {
+  safeCall(() => $metrix.schedule(delayMs), void 0);
+}
+function openHostUrl(url) {
+  if (!url) return;
+  safeCall(() => $metrix.openURL(url), void 0);
+}
+function openHostPanel() {
+  safeCall(() => {
+    void $metrix.panel?.open().catch(() => {
+    });
+  }, void 0);
+}
+async function copyToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function sendHostNotification(title, body, tag, onClick) {
+  if (typeof Notification === "undefined") return false;
+  return safeCall(() => {
+    const notification = new Notification(title, { body, tag });
+    notification.onclick = onClick;
+    return true;
+  }, false);
+}
+function readStorage(key, fallback) {
+  return safeCall(() => {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw);
+  }, fallback);
+}
+function writeStorage(key, value) {
+  safeCall(() => localStorage.setItem(key, JSON.stringify(value)), void 0);
+}
+async function probeCapabilities(previous) {
+  const check = $metrix.caniuse;
+  if (typeof check !== "function") return previous;
+  const results = await Promise.all(
+    CAP_MAP.map(([, capability]) => check(capability).catch(() => false))
+  );
+  const next = { ...previous };
+  CAP_MAP.forEach(([key], index2) => {
+    next[key] = results[index2] ?? false;
+  });
+  return next;
+}
+const LAYOUT_KEY = "cfsm.layout.v1";
+const WIDE_BREAKPOINT = 840;
+const TRAY_FORMATS = /* @__PURE__ */ new Set(["online", "online_rate", "cpu", "rate_spark", "cpu_spark"]);
+const NOTCH_METRICS = /* @__PURE__ */ new Set(["online", "cpu", "rate"]);
+const WIDGET_MODES = /* @__PURE__ */ new Set(["overview", "system", "alerts"]);
+function enumInput(value, allowed, fallback) {
+  return typeof value === "string" && allowed.has(value) ? value : fallback;
+}
+function sameValue(a, b) {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
+}
+function createStore(onConnectionReset) {
+  const envRef = /* @__PURE__ */ shallowRef({ inputs: {} });
+  const appPasswordRef = /* @__PURE__ */ ref("");
+  const demandRef = /* @__PURE__ */ shallowRef(DEFAULT_DEMAND);
+  const capsRef = /* @__PURE__ */ shallowRef({ ...DEFAULT_CAPS });
+  const isPlusRef = /* @__PURE__ */ ref(false);
+  const sysConfigRef = /* @__PURE__ */ shallowRef({});
+  const systemsRef = /* @__PURE__ */ shallowRef([]);
+  const fleetHistoryRef = /* @__PURE__ */ shallowRef([]);
+  const updatedAtRef = /* @__PURE__ */ ref(0);
+  const refreshingRef = /* @__PURE__ */ ref(false);
+  const errorKindRef = /* @__PURE__ */ ref("");
+  const errorDetailRef = /* @__PURE__ */ ref("");
+  const activeViewRef = /* @__PURE__ */ ref("systems");
+  const layoutOverrideRef = /* @__PURE__ */ ref(null);
+  const sortKeyRef = /* @__PURE__ */ ref("severity");
+  const sortDescRef = /* @__PURE__ */ ref(true);
+  const searchQueryRef = /* @__PURE__ */ ref("");
+  const detailIdRef = /* @__PURE__ */ ref(null);
+  const detailRef = /* @__PURE__ */ shallowRef(null);
+  const detailLoadingRef = /* @__PURE__ */ ref(false);
+  const historyMetricRef = /* @__PURE__ */ ref("cpu");
+  const historyPeriodRef = /* @__PURE__ */ ref("1h");
+  const copiedKeyRef = /* @__PURE__ */ ref("");
+  const activeNotchActivityRef = /* @__PURE__ */ shallowRef(null);
+  const lang = computed(() => langOf(envRef.value));
+  const serverUrl = computed(() => {
+    try {
+      return normalizeBaseUrl(envRef.value.inputs.server);
+    } catch {
+      return "";
+    }
+  });
+  const configured = computed(() => Boolean(serverUrl.value));
+  const connectionKey = computed(() => `${serverUrl.value}|${appPasswordRef.value}`);
+  const refreshIntervalMs = computed(() => {
+    const value = Number(envRef.value.inputs.refreshInterval ?? 30);
+    return (Number.isFinite(value) && value >= 15 && value <= 300 ? value : 30) * 1e3;
+  });
+  const threshold = computed(() => {
+    const value = Number(envRef.value.inputs.threshold ?? 90);
+    return Number.isFinite(value) && value > 0 ? Math.min(100, value) : 0;
+  });
+  const trayFormat = computed(
+    () => enumInput(envRef.value.inputs.trayFormat, TRAY_FORMATS, "online")
+  );
+  const notchMetric = computed(
+    () => enumInput(envRef.value.inputs.notchMetric, NOTCH_METRICS, "online")
+  );
+  const widgetMode = computed(
+    () => enumInput(envRef.value.inputs.widgetMode, WIDGET_MODES, "overview")
+  );
+  const widgetSystem = computed(
+    () => typeof envRef.value.inputs.widgetSystem === "string" ? envRef.value.inputs.widgetSystem.trim() : ""
+  );
+  const notifyEnabled = computed(() => envRef.value.inputs.notify === true);
+  const isWide = computed(() => (envRef.value.viewport?.width ?? 0) >= WIDE_BREAKPOINT);
+  const currentLayout = computed(
+    () => layoutOverrideRef.value ?? (isWide.value ? "table" : "cards")
+  );
+  const isInitialLoading = computed(() => refreshingRef.value && updatedAtRef.value === 0);
+  const stale = computed(
+    () => updatedAtRef.value > 0 && Date.now() - updatedAtRef.value > Math.max(12e4, refreshIntervalMs.value * 2)
+  );
+  const fleetSummary = computed(() => summarizeFleet(systemsRef.value));
+  const sortedSystems = computed(() => {
+    const query = searchQueryRef.value.trim().toLowerCase();
+    const filtered = query ? systemsRef.value.filter(
+      (system) => [system.name, system.group, system.region, system.os, system.cpuInfo].join(" ").toLowerCase().includes(query)
+    ) : systemsRef.value;
+    return sortSystems(filtered, sortKeyRef.value, sortDescRef.value);
+  });
+  const attentionItems = computed(
+    () => buildAttention(systemsRef.value, threshold.value, lang.value)
+  );
+  const selectedSystem = computed(() => {
+    const id = detailIdRef.value;
+    if (id) {
+      const found = systemsRef.value.find((system) => system.id === id);
+      if (found) return found;
+    }
+    return isWide.value ? sortedSystems.value[0] ?? null : null;
+  });
+  const friendlyError = computed(() => {
+    const detail = errorDetailRef.value;
+    if (errorKindRef.value === "config") {
+      return t(lang.value, "请填写 Worker 地址", "Enter your Worker URL");
+    }
+    if (errorKindRef.value === "auth") {
+      return t(
+        lang.value,
+        "App 访问口令无效或缺失",
+        "Invalid or missing App Password"
+      );
+    }
+    if (errorKindRef.value === "connect") {
+      return t(lang.value, "无法连接 Worker", "Cannot connect to Worker");
+    }
+    return detail;
+  });
+  const screen = computed(() => {
+    if (!configured.value) return { kind: "setup" };
+    if (errorKindRef.value && systemsRef.value.length === 0) return { kind: "error" };
+    if (!isWide.value && detailIdRef.value && selectedSystem.value) {
+      return { kind: "detail", system: selectedSystem.value };
+    }
+    if (activeViewRef.value === "alerts") return { kind: "alerts" };
+    return { kind: "fleet" };
+  });
+  const verdict = computed(() => {
+    const summary = fleetSummary.value;
+    if (!configured.value) {
+      return { text: t(lang.value, "未连接", "Not connected"), tone: "muted" };
+    }
+    if (errorKindRef.value && systemsRef.value.length === 0) {
+      return { text: friendlyError.value, tone: "danger" };
+    }
+    if (summary.down > 0) {
+      return {
+        text: t(lang.value, `${summary.down} 台离线`, `${summary.down} offline`),
+        tone: "danger"
+      };
+    }
+    const critical = attentionItems.value.some((item) => item.severity === "critical");
+    if (attentionItems.value.length > 0) {
+      return {
+        text: t(
+          lang.value,
+          `${attentionItems.value.length} 项告警`,
+          `${attentionItems.value.length} alerts`
+        ),
+        tone: critical ? "danger" : "warning"
+      };
+    }
+    if (stale.value) {
+      return { text: t(lang.value, "数据已过期", "Data is stale"), tone: "warning" };
+    }
+    return { text: t(lang.value, "全部正常", "All clear"), tone: "success" };
+  });
+  const panelState = computed(() => ({
+    lang: lang.value,
+    screen: screen.value,
+    viewportWidth: envRef.value.viewport?.width ?? 0,
+    viewportHeight: envRef.value.viewport?.height ?? 0,
+    isWide: isWide.value,
+    currentLayout: currentLayout.value,
+    configured: configured.value,
+    serverUrl: serverUrl.value,
+    systems: systemsRef.value,
+    sortedSystems: sortedSystems.value,
+    fleetSummary: fleetSummary.value,
+    attentionItems: attentionItems.value,
+    fleetHistory: fleetHistoryRef.value,
+    updatedAt: updatedAtRef.value,
+    stale: stale.value,
+    isInitialLoading: isInitialLoading.value,
+    refreshing: refreshingRef.value,
+    errorKind: errorKindRef.value,
+    errorMessage: friendlyError.value,
+    errorDetail: errorDetailRef.value,
+    sortKey: sortKeyRef.value,
+    sortDesc: sortDescRef.value,
+    searchQuery: searchQueryRef.value,
+    selectedSystem: selectedSystem.value,
+    detail: detailRef.value,
+    detailLoading: detailLoadingRef.value,
+    historyMetric: historyMetricRef.value,
+    historyPeriod: historyPeriodRef.value,
+    copiedKey: copiedKeyRef.value,
+    sysConfig: sysConfigRef.value
+  }));
+  const surfaceData = computed(() => ({
+    lang: lang.value,
+    configured: configured.value,
+    serverUrl: serverUrl.value,
+    systems: systemsRef.value,
+    fleetSummary: fleetSummary.value,
+    attentionItems: attentionItems.value,
+    fleetHistory: fleetHistoryRef.value,
+    stale: stale.value,
+    errorKind: errorKindRef.value,
+    errorMessage: friendlyError.value,
+    verdictText: verdict.value.text,
+    verdictTone: verdict.value.tone,
+    trayFormat: trayFormat.value,
+    notchMetric: notchMetric.value,
+    widgetMode: widgetMode.value,
+    widgetSystem: widgetSystem.value,
+    selectedSystemId: detailIdRef.value,
+    detail: detailRef.value,
+    sysConfig: sysConfigRef.value,
+    caps: capsRef.value
+  }));
+  let hydrated = false;
+  let lastConnectionKey = "";
+  const scope = effectScope(true);
+  function hydrateOnce() {
+    if (hydrated) return;
+    hydrated = true;
+    const savedLayout = readStorage(LAYOUT_KEY, null);
+    layoutOverrideRef.value = savedLayout === "cards" || savedLayout === "table" ? savedLayout : null;
+    scope.run(() => {
+      watch(
+        connectionKey,
+        (next) => {
+          if (lastConnectionKey && lastConnectionKey !== next) {
+            systemsRef.value = [];
+            fleetHistoryRef.value = [];
+            updatedAtRef.value = 0;
+            detailIdRef.value = null;
+            detailRef.value = null;
+            detailLoadingRef.value = false;
+            activeViewRef.value = "systems";
+            searchQueryRef.value = "";
+            errorKindRef.value = "";
+            errorDetailRef.value = "";
+            activeNotchActivityRef.value = null;
+            onConnectionReset?.();
+          }
+          lastConnectionKey = next;
+        },
+        { flush: "sync", immediate: true }
+      );
+      watch(
+        layoutOverrideRef,
+        (next) => {
+          if (next) writeStorage(LAYOUT_KEY, next);
+        },
+        { flush: "sync" }
+      );
+    });
+  }
+  function syncOutputs() {
+    const next = readOutputDemand();
+    if (!sameValue(demandRef.value, next)) demandRef.value = next;
+    return demandRef.value;
+  }
+  function syncSubscription() {
+    const plus = isPlusHost();
+    if (isPlusRef.value !== plus) isPlusRef.value = plus;
+  }
+  async function syncCapabilities() {
+    const next = await probeCapabilities(capsRef.value);
+    if (!sameValue(capsRef.value, next)) capsRef.value = next;
+    return capsRef.value;
+  }
+  function syncEnv(env) {
+    hydrateOnce();
+    if (!sameValue(envRef.value.inputs, env.inputs) || envRef.value.viewport?.width !== env.viewport?.width || envRef.value.viewport?.height !== env.viewport?.height) {
+      envRef.value = env;
+    }
+    const nextPassword = readSecret("appPassword");
+    if (appPasswordRef.value !== nextPassword) appPasswordRef.value = nextPassword;
+    syncSubscription();
+  }
+  function setError(kind, detail = "") {
+    errorKindRef.value = kind;
+    errorDetailRef.value = detail;
+  }
+  function watchInvalidation(onInvalidate) {
+    scope.run(() => {
+      watch(
+        [
+          systemsRef,
+          fleetHistoryRef,
+          updatedAtRef,
+          errorKindRef,
+          errorDetailRef,
+          activeViewRef,
+          layoutOverrideRef,
+          sortKeyRef,
+          sortDescRef,
+          searchQueryRef,
+          detailIdRef,
+          detailRef,
+          detailLoadingRef,
+          historyMetricRef,
+          historyPeriodRef,
+          copiedKeyRef,
+          refreshingRef,
+          sysConfigRef,
+          activeNotchActivityRef
+        ],
+        () => onInvalidate(),
+        { flush: "sync" }
+      );
+    });
+  }
+  return {
+    scope,
+    appPasswordRef,
+    demandRef,
+    capsRef,
+    systemsRef,
+    fleetHistoryRef,
+    updatedAtRef,
+    refreshingRef,
+    activeViewRef,
+    layoutOverrideRef,
+    sortKeyRef,
+    sortDescRef,
+    searchQueryRef,
+    detailIdRef,
+    detailRef,
+    detailLoadingRef,
+    historyMetricRef,
+    historyPeriodRef,
+    copiedKeyRef,
+    sysConfigRef,
+    activeNotchActivityRef,
+    lang,
+    serverUrl,
+    configured,
+    connectionKey,
+    refreshIntervalMs,
+    threshold,
+    trayFormat,
+    notchMetric,
+    widgetMode,
+    widgetSystem,
+    notifyEnabled,
+    currentLayout,
+    panelState,
+    surfaceData,
+    setError,
+    syncEnv,
+    syncOutputs,
+    syncSubscription,
+    syncCapabilities,
+    watchInvalidation
+  };
+}
+const ICON_NAMES = {
+  server: "ri:server-line",
+  refresh: "ri:refresh-line",
+  external: "ri:external-link-line",
+  back: "ri:arrow-left-line",
+  bell: "ri:notification-3-line",
+  list: "ri:list-unordered",
+  grid: "ri:layout-grid-line",
+  clipboard: "ri:clipboard-line",
+  check: "ri:check-line",
+  alert: "ri:error-warning-line",
+  cpu: "ri:cpu-line",
+  memory: "ri:database-2-line",
+  disk: "ri:hard-drive-3-line",
+  network: "ri:global-line",
+  clock: "ri:time-line",
+  calendar: "ri:calendar-line",
+  traffic: "ri:exchange-line",
+  search: "ri:search-line",
+  chevronDown: "ri:arrow-down-s-line",
+  chevronUp: "ri:arrow-up-s-line"
+};
+const SERVER_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm0 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zm4-7v.01M7 16v.01"/></svg>';
+const SERVER_ICON_DATA_URI = `data:image/svg+xml;utf8,${encodeURIComponent(
+  SERVER_SVG.replace('stroke="currentColor"', 'stroke="#3b82f6"')
+)}`;
+const ICONS = {
+  server: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M5 11h14V5H5zm16-7v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1m-2 9H5v6h14zM7 15h3v2H7zm0-8h3v2H7z"/></svg>',
+  refresh: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M5.463 4.433A9.96 9.96 0 0 1 12 2c5.523 0 10 4.477 10 10c0 2.136-.67 4.116-1.81 5.74L17 12h3A8 8 0 0 0 6.46 6.228zm13.074 15.134A9.96 9.96 0 0 1 12 22C6.477 22 2 17.523 2 12c0-2.136.67-4.116 1.81-5.74L7 12H4a8 8 0 0 0 13.54 5.772z"/></svg>',
+  external: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M10 6v2H5v11h11v-5h2v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm11-3v8h-2V6.413l-7.793 7.794l-1.414-1.414L17.585 5H13V3z"/></svg>',
+  back: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M7.828 11H20v2H7.828l5.364 5.364l-1.414 1.414L4 12l7.778-7.778l1.414 1.414z"/></svg>',
+  bell: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M20 17h2v2H2v-2h2v-7a8 8 0 1 1 16 0zm-2 0v-7a6 6 0 0 0-12 0v7zm-9 4h6v2H9z"/></svg>',
+  list: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M8 4h13v2H8zM4.5 6.5a1.5 1.5 0 1 1 0-3a1.5 1.5 0 0 1 0 3m0 7a1.5 1.5 0 1 1 0-3a1.5 1.5 0 0 1 0 3m0 6.9a1.5 1.5 0 1 1 0-3a1.5 1.5 0 0 1 0 3M8 11h13v2H8zm0 7h13v2H8z"/></svg>',
+  grid: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M21 3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 13H4v6h7zm9 0h-7v6h7zm-9-8H4v6h7zm9 0h-7v6h7z"/></svg>',
+  clipboard: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4V2h10v2h3.007c.548 0 .993.445.993.993v16.014a.994.994 0 0 1-.993.993H3.993A.993.993 0 0 1 3 21.007V4.993C3 4.445 3.445 4 3.993 4zm0 2H5v14h14V6h-2v2H7zm2-2v2h6V4z"/></svg>',
+  check: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="m10 15.17l9.192-9.191l1.414 1.414L10 17.999l-6.364-6.364l1.414-1.414z"/></svg>',
+  alert: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10s-4.477 10-10 10m0-2a8 8 0 1 0 0-16a8 8 0 0 0 0 16m-1-5h2v2h-2zm0-8h2v6h-2z"/></svg>'
+};
+function h(type, props, ...children) {
+  const flat = children.flat().filter(
+    (child) => child !== null && child !== void 0 && child !== false && child !== true
+  );
+  return h$1(type, props ?? null, flat.length ? flat : void 0);
+}
+function T(text, props = {}) {
+  return h("Text", { text: String(text), ...props });
+}
+function Icon(name, size = 14, color) {
+  const svg = ICONS[name];
+  return h("Icon", {
+    ...svg ? { svg } : { name: ICON_NAMES[name] ?? name },
+    width: size,
+    height: size,
+    ...{ textColor: color }
+  });
+}
+function clock(ts) {
+  return clock$1(ts);
+}
+function splitSeries(points) {
+  const runs = [];
+  let current = [];
+  for (const point of points) {
+    if (point.y !== null && Number.isFinite(point.y)) {
+      current.push(point);
+    } else if (current.length) {
+      runs.push(current);
+      current = [];
+    }
+  }
+  if (current.length) runs.push(current);
+  return runs;
+}
+const PAL = {
+  blue: "#3b82f6",
+  emerald: "#10b981",
+  orange: "#f97316",
+  purple: "#a855f7",
+  rose: "#f43f5e",
+  green: "#22c55e",
+  yellow: "#eab308",
+  red: "#ef4444",
+  muted: "#8999af"
+};
+function cardClass(extra = "") {
+  return `rounded-xl bg-surface border border-border ${extra}`.trim();
+}
+function metricHex(value, normalHex = PAL.green) {
+  if (value >= 90) return PAL.red;
+  if (value >= 65) return PAL.yellow;
+  return normalHex;
+}
+function metricTextClass(value, active = true) {
+  if (!active) return "text-textMuted";
+  if (value >= 90) return "text-[#ef4444]";
+  if (value >= 65) return "text-[#eab308]";
+  return "text-text";
+}
+function toneColorHex(tone) {
+  if (tone === "danger") return PAL.red;
+  if (tone === "warning") return PAL.yellow;
+  if (tone === "success") return PAL.green;
+  if (tone === "accent") return PAL.blue;
+  return PAL.muted;
+}
+function statusDot(hex, size = 7) {
+  return h("Box", {
+    width: size,
+    height: size,
+    radius: size / 2,
+    background: hex,
+    tw: "shrink-0"
+  });
+}
+function hairline() {
+  return h("Box", { tw: "w-full h-px bg-border shrink-0" });
+}
+function slimBar(value, colorHex, height = 4) {
+  const clamped = clamp(Number.isFinite(value) ? value : 0, 0, 100);
+  return h(
+    "Box",
+    { height, fillWidth: true, radius: height / 2, background: "border" },
+    clamped > 0 ? h("Box", {
+      absolute: true,
+      top: 0,
+      left: 0,
+      height,
+      radius: height / 2,
+      widthPercent: Math.max(2, clamped),
+      background: colorHex
+    }) : null
+  );
+}
+function ghostIconButton(name, onClick, { key, tooltip, disabled = false, active = false, spinning = false, size = 26, iconSize = 14, color } = {}) {
+  return h(
+    "ButtonBase",
+    {
+      ...key ? { key } : {},
+      width: size,
+      height: size,
+      center: true,
+      label: tooltip,
+      tooltip,
+      disabled,
+      tw: `rounded-lg shrink-0 ${active ? "bg-surfacePressed" : ""} ${disabled ? "opacity-35" : "cursor-pointer hover:bg-surfaceHover active:bg-surfacePressed"}`,
+      ...disabled ? {} : { onClick }
+    },
+    h("Icon", {
+      ...ICONS[name] ? { svg: ICONS[name] } : { name: ICON_NAMES[name] ?? name },
+      width: iconSize,
+      height: iconSize,
+      textColor: color ?? (active ? "text" : "textMuted"),
+      ...spinning ? {
+        keyframes: {
+          duration: 900,
+          repeat: -1,
+          ease: "linear",
+          frames: [
+            { at: 0, rotate: 0 },
+            { at: 1, rotate: 360 }
+          ]
+        }
+      } : {}
+    })
+  );
+}
+function pill(text, hex, extra = "") {
+  return T(text, {
+    tw: `text-[10px] font-semibold px-1.5 py-0.5 rounded-md shrink-0 text-[${hex}] bg-[${hex}1c] ${extra}`.trim()
+  });
+}
+function kpiTile({
+  key,
+  label,
+  value,
+  valueHex,
+  tintHex,
+  sparkPoints,
+  tooltip
+}) {
+  return h(
+    "Column",
+    {
+      key,
+      tw: "grow basis-0 min-w-0 rounded-xl bg-surface border border-border px-2.5 py-2 gap-0.5",
+      ...tooltip ? { tooltip } : {}
+    },
+    T(label, { tw: "text-[10px] font-medium text-textMuted truncate" }),
+    T(value, {
+      tw: `text-[15px] font-bold tabular-nums leading-tight truncate ${valueHex ? `text-[${valueHex}]` : "text-text"}`
+    }),
+    sparkPoints && sparkPoints.length > 1 ? h("Chart", {
+      type: "area",
+      height: 16,
+      tw: "w-full h-[16px]",
+      curve: "monotone",
+      axes: false,
+      grid: false,
+      legend: false,
+      hover: false,
+      appear: false,
+      strokeWidth: 1.5,
+      series: [{ name: key, color: tintHex, fill: 0.2, points: sparkPoints }]
+    }) : null
+  );
+}
+function sectionHeading(title, trailing) {
+  return h(
+    "Row",
+    { tw: "items-center gap-2 w-full px-0.5 pt-1" },
+    T(title, { tw: "text-[11px] font-semibold text-textMuted grow truncate" }),
+    null
+  );
+}
+function attentionSection(items, actions2, lang) {
+  if (!items.length) return [];
+  return [
+    sectionHeading(t(lang, `当前异常 · ${items.length}`, `Active · ${items.length}`)),
+    h(
+      "Column",
+      { tw: `${cardClass("overflow-hidden")} w-full` },
+      ...items.flatMap((item, index2) => {
+        const hex = item.severity === "critical" ? PAL.red : PAL.yellow;
+        return [
+          index2 > 0 ? hairline() : null,
+          h(
+            "ButtonBase",
+            {
+              key: `attn-${item.id}`,
+              label: item.title,
+              onClick: () => {
+                actions2.onSetView("systems");
+                actions2.onOpenDetail(item.systemId);
+              },
+              tw: "flex-row items-center gap-2 px-3 py-2 w-full min-w-0 cursor-pointer hover:bg-surfaceHover"
+            },
+            statusDot(hex, 6),
+            T(item.title, { tw: "text-[12px] font-medium flex-1 min-w-0 truncate" }),
+            T(item.detail, {
+              tw: `text-[11px] font-medium tabular-nums shrink-0 text-[${hex}]`
+            })
+          )
+        ];
+      })
+    )
+  ];
+}
+function alertsContent(state, actions2) {
+  const { lang, attentionItems } = state;
+  const empty = attentionItems.length === 0;
+  return [
+    h(
+      "Row",
+      { tw: "items-center gap-2 w-full px-3.5 pt-3 pb-2 shrink-0" },
+      ghostIconButton("back", () => actions2.onSetView("systems"), {
+        key: "alerts-back",
+        tooltip: t(lang, "返回", "Back")
+      }),
+      T(t(lang, "告警", "Alerts"), {
+        tw: "text-[14px] font-semibold truncate flex-1 min-w-0"
+      }),
+      ghostIconButton("refresh", actions2.onRefresh, {
+        key: "alerts-refresh",
+        tooltip: t(lang, "刷新", "Refresh"),
+        disabled: state.refreshing,
+        spinning: state.refreshing
+      }),
+      state.serverUrl ? ghostIconButton("external", () => actions2.onOpenWeb(), {
+        key: "alerts-open",
+        tooltip: t(lang, "打开监控面板", "Open dashboard")
+      }) : null
+    ),
+    h(
+      "Scroll",
+      { tw: "flex-1 min-h-0" },
+      h(
+        "Column",
+        { tw: "px-3.5 pb-3.5 gap-2.5" },
+        empty ? h(
+          "Row",
+          { tw: `${cardClass("px-3 py-2.5")} items-center gap-2 w-full` },
+          statusDot(PAL.green, 7),
+          T(t(lang, "所有主机运行平稳", "All servers healthy"), {
+            tw: "text-[11.5px] text-textMuted"
+          })
+        ) : attentionSection(attentionItems, actions2, lang)
+      )
+    )
+  ];
+}
+function scaleRateUnit(maxBytes) {
+  if (maxBytes >= 1024 ** 3) return { unit: "GB/s", divisor: 1024 ** 3 };
+  if (maxBytes >= 1024 ** 2) return { unit: "MB/s", divisor: 1024 ** 2 };
+  if (maxBytes >= 1024) return { unit: "KB/s", divisor: 1024 };
+  return { unit: "B/s", divisor: 1 };
+}
+function buildRuns(rows, pick, labelOf) {
+  const points = rows.map((row) => ({ x: normalizeTimestamp(row.timestamp), y: pick(row) })).filter((point) => point.x > 0);
+  return splitSeries(points).map(
+    (run) => run.map((point) => ({ ...point, valueLabel: labelOf(point.y) }))
+  );
+}
+function buildDualRateChart(rows, pickPair, specs) {
+  let maxBytes = 0;
+  for (const row of rows) {
+    const [a, b] = pickPair(row);
+    if (a !== null) maxBytes = Math.max(maxBytes, a);
+    if (b !== null) maxBytes = Math.max(maxBytes, b);
+  }
+  const { unit, divisor } = scaleRateUnit(maxBytes);
+  const scale = (value) => value !== null && Number.isFinite(value) ? Number((value / divisor).toFixed(2)) : null;
+  const format = (value) => `${value.toFixed(2)} ${unit}`;
+  return {
+    unitBadge: unit,
+    legend: specs.map((spec) => ({ name: spec.legend, color: spec.color })),
+    lines: specs.map((spec, index2) => ({
+      name: spec.series(unit),
+      color: spec.color,
+      runs: buildRuns(
+        rows,
+        (row) => scale(pickPair(row)[index2]),
+        format
+      )
+    }))
+  };
+}
+function numberOrNull(value) {
+  if (value === null || value === void 0 || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+function memoryPercent(row) {
+  const total = numberOrNull(row.ram_total);
+  const used = numberOrNull(row.ram_used);
+  if (total === null || total <= 0 || used === null) return null;
+  return Math.min(100, Math.max(0, used / total * 100));
+}
+function buildChartConfig(rows, metric, lang) {
+  if (metric === "cpu" || metric === "mem") {
+    const isCpu = metric === "cpu";
+    return {
+      unitBadge: "",
+      legend: [],
+      lines: [
+        {
+          name: isCpu ? "CPU %" : t(lang, "内存 %", "Memory %"),
+          color: isCpu ? PAL.blue : PAL.emerald,
+          runs: buildRuns(
+            rows,
+            (row) => isCpu ? numberOrNull(row.cpu) : memoryPercent(row),
+            (value) => `${value.toFixed(1)}%`
+          )
+        }
+      ]
+    };
+  }
+  if (metric === "net") {
+    return buildDualRateChart(
+      rows,
+      (row) => [numberOrNull(row.net_in_speed), numberOrNull(row.net_out_speed)],
+      [
+        {
+          legend: t(lang, "下行", "In"),
+          series: (unit) => t(lang, `下行 (${unit})`, `In (${unit})`),
+          color: PAL.emerald
+        },
+        {
+          legend: t(lang, "上行", "Out"),
+          series: (unit) => t(lang, `上行 (${unit})`, `Out (${unit})`),
+          color: PAL.rose
+        }
+      ]
+    );
+  }
+  return buildDualRateChart(
+    rows,
+    (row) => [
+      numberOrNull(row.disk_read_bps ?? row.disk?.read_bps),
+      numberOrNull(row.disk_write_bps ?? row.disk?.write_bps)
+    ],
+    [
+      {
+        legend: t(lang, "读", "Read"),
+        series: (unit) => t(lang, `读取 (${unit})`, `Read (${unit})`),
+        color: PAL.blue
+      },
+      {
+        legend: t(lang, "写", "Write"),
+        series: (unit) => t(lang, `写入 (${unit})`, `Write (${unit})`),
+        color: PAL.orange
+      }
+    ]
+  );
+}
+function chartPanel(detail, state, actions2) {
+  const { lang, historyMetric, historyPeriod } = state;
+  const rows = detail?.rows ?? [];
+  const period = PERIODS[historyPeriod];
+  const now = Date.now();
+  const hasDiskIo = rows.some(
+    (row) => numberOrNull(row.disk_read_bps ?? row.disk?.read_bps) !== null || numberOrNull(row.disk_write_bps ?? row.disk?.write_bps) !== null
+  );
+  const metricItems = [
+    { label: "CPU", value: "cpu" },
+    { label: t(lang, "内存", "MEM"), value: "mem" },
+    { label: t(lang, "网络", "NET"), value: "net" },
+    ...hasDiskIo || historyMetric === "disk" ? [{ label: t(lang, "磁盘", "DISK"), value: "disk" }] : []
+  ];
+  const { unitBadge, legend, lines } = buildChartConfig(rows, historyMetric, lang);
+  const allRuns = lines.flatMap((line) => line.runs);
+  const hasPoints = allRuns.some((run) => run.length > 0);
+  const isPercent = historyMetric === "cpu" || historyMetric === "mem";
+  return h(
+    "Column",
+    { tw: `${cardClass("p-3 gap-2")} w-full` },
+    h(
+      "Row",
+      { tw: "items-center gap-2 w-full" },
+      T(t(lang, "历史趋势", "History"), { tw: "text-[12px] font-semibold shrink-0" }),
+      unitBadge ? pill(unitBadge, PAL.muted) : null,
+      h("Spacer"),
+      h("Segmented", {
+        key: "period-picker",
+        value: historyPeriod,
+        items: Object.keys(PERIODS).map((value) => ({ label: value, value })),
+        onChange: (value) => actions2.onSetPeriod(value)
+      })
+    ),
+    h(
+      "Row",
+      { tw: "items-center gap-2 w-full" },
+      h("Segmented", {
+        key: "metric-picker",
+        value: historyMetric,
+        items: metricItems,
+        onChange: (value) => actions2.onSetMetric(value)
+      }),
+      h("Spacer"),
+      ...legend.map(
+        (item) => h(
+          "Row",
+          { tw: "items-center gap-1 shrink-0" },
+          statusDot(item.color, 6),
+          T(item.name, { tw: "text-[10.5px] text-textMuted" })
+        )
+      )
+    ),
+    hasPoints ? h("Chart", {
+      type: isPercent ? "area" : "line",
+      xKind: "time",
+      height: 98,
+      curve: "monotone",
+      strokeWidth: 1.75,
+      grid: true,
+      gridStyle: "dashed",
+      legend: false,
+      hover: true,
+      appear: false,
+      dots: allRuns.some((run) => run.length === 1),
+      xDomain: [now - period.ms, now],
+      ...isPercent ? { yDomain: [0, 100] } : {},
+      yTicks: 3,
+      xTicks: 4,
+      series: lines.flatMap(
+        (line) => line.runs.map((points) => ({
+          name: line.name,
+          color: line.color,
+          ...isPercent ? { fill: 0.2 } : {},
+          points
+        }))
+      ),
+      tw: "w-full"
+    }) : h(
+      "Column",
+      { tw: "h-[98px] items-center justify-center px-2" },
+      T(
+        detail?.error || (state.detailLoading ? t(lang, "加载中…", "Loading…") : t(lang, "暂无历史数据", "No history data")),
+        {
+          tw: `text-[11px] text-center ${detail?.error ? "text-[#ef4444]" : "text-textMuted"}`
+        }
+      )
+    )
+  );
+}
+function metricBox(title, value, sub, live) {
+  return h(
+    "Column",
+    { tw: "flex-1 min-w-0 gap-1" },
+    T(live ? formatPercent(value) : "—", {
+      tw: `text-[20px] font-bold tabular-nums leading-none ${live ? metricTextClass(value) : "text-textMuted"}`
+    }),
+    T(title, { tw: "text-[10.5px] font-medium text-textMuted" }),
+    live ? slimBar(value, metricHex(value), 3.5) : null,
+    sub ? T(sub, { tw: "text-[10px] text-textMuted tabular-nums truncate" }) : null
+  );
+}
+function detailSummaryCard(system, lang) {
+  const live = system.status === "up";
+  const facts = [];
+  if (system.uptimeMs > 0) {
+    facts.push([t(lang, "运行", "Uptime"), formatUptime(system.uptimeMs, lang)]);
+  }
+  if (system.load) {
+    facts.push([t(lang, "负载", "Load"), system.load.map((v) => v.toFixed(2)).join(" / ")]);
+  }
+  if (system.cores > 0) facts.push([t(lang, "核心", "Cores"), String(system.cores)]);
+  if (live) {
+    facts.push([
+      t(lang, "网络", "Network"),
+      `↓ ${formatRate(system.netIn)} · ↑ ${formatRate(system.netOut)}`
+    ]);
+  }
+  if (system.os) facts.push([t(lang, "系统", "OS"), system.os]);
+  if (system.kernel) facts.push([t(lang, "内核", "Kernel"), system.kernel]);
+  if (system.cpuInfo) facts.push([t(lang, "处理器", "CPU"), system.cpuInfo]);
+  if (system.gpus.length) {
+    const peak = Math.max(...system.gpus.map((gpu) => gpu.util));
+    facts.push(["GPU", formatPercent(peak), peak >= 90]);
+  }
+  if (system.processes > 0) {
+    facts.push([t(lang, "进程", "Processes"), String(system.processes)]);
+  }
+  if (system.tcp > 0 || system.udp > 0) {
+    facts.push(["TCP / UDP", `${system.tcp} / ${system.udp}`]);
+  }
+  if (system.agentVersion) {
+    facts.push([t(lang, "探针", "Agent"), system.agentVersion]);
+  }
+  return h(
+    "Column",
+    { tw: `${cardClass("p-3 gap-2.5")} w-full` },
+    h(
+      "Row",
+      { tw: "gap-3 w-full" },
+      metricBox("CPU", system.cpu, "", live),
+      metricBox(
+        t(lang, "内存", "Memory"),
+        system.mem,
+        system.ramTotal > 0 ? `${formatMemoryMb(system.ramUsed)} / ${formatMemoryMb(system.ramTotal)}` : "",
+        live
+      ),
+      metricBox(
+        t(lang, "磁盘", "Disk"),
+        system.disk,
+        system.diskTotal > 0 ? `${formatMemoryMb(system.diskUsed)} / ${formatMemoryMb(system.diskTotal)}` : "",
+        live
+      )
+    ),
+    facts.length ? hairline() : null,
+    facts.length ? h(
+      "Grid",
+      { columns: 3, gap: 8, tw: "w-full" },
+      ...facts.map(
+        ([label, value, danger]) => h(
+          "Column",
+          { tw: "min-w-0 gap-0.5" },
+          T(label, { tw: "text-[9.5px] text-textMuted" }),
+          T(value, {
+            tw: `text-[11px] font-medium tabular-nums truncate ${danger ? "text-[#ef4444]" : "text-text"}`
+          })
+        )
+      )
+    ) : null
+  );
+}
+function latencyChart(system, sysConfig, lang) {
+  if (!system.pingHistory.length) return null;
+  const definitions = [
+    { key: "ct", label: sysConfig.custom_ct_name || t(lang, "电信", "Telecom"), color: PAL.blue },
+    { key: "cu", label: sysConfig.custom_cu_name || t(lang, "联通", "Unicom"), color: PAL.emerald },
+    { key: "cm", label: sysConfig.custom_cm_name || t(lang, "移动", "Mobile"), color: PAL.orange },
+    { key: "bd", label: sysConfig.custom_bd_name || "BGP", color: PAL.purple }
+  ];
+  const series = [];
+  for (const definition of definitions) {
+    const points = system.pingHistory.map((point) => ({
+      x: normalizeTimestamp(point.ts),
+      y: typeof point[definition.key] === "number" && Number.isFinite(point[definition.key]) ? point[definition.key] : null
+    })).filter((point) => point.x > 0);
+    for (const run of splitSeries(points)) {
+      if (run.length > 1) {
+        series.push({ name: definition.label, color: definition.color, points: run });
+      }
+    }
+  }
+  if (!series.length) return null;
+  return h(
+    "Column",
+    { tw: `${cardClass("p-3 gap-2")} w-full` },
+    h(
+      "Row",
+      { tw: "items-center gap-2 w-full" },
+      T(t(lang, "延迟趋势", "Latency"), { tw: "text-[12px] font-semibold" }),
+      h("Spacer"),
+      ...definitions.map(
+        (definition) => h(
+          "Row",
+          { tw: "items-center gap-1 shrink-0" },
+          statusDot(definition.color, 5),
+          T(definition.label, { tw: "text-[9.5px] text-textMuted" })
+        )
+      )
+    ),
+    h("Chart", {
+      type: "line",
+      xKind: "time",
+      height: 82,
+      curve: "monotone",
+      strokeWidth: 1.5,
+      grid: true,
+      gridStyle: "dashed",
+      legend: false,
+      hover: true,
+      appear: false,
+      yTicks: 3,
+      xTicks: 4,
+      series,
+      tw: "w-full"
+    })
+  );
+}
+function networkQualityCard(system, sysConfig, lang) {
+  const definitions = [
+    { key: "ct", label: sysConfig.custom_ct_name || t(lang, "电信", "Telecom") },
+    { key: "cu", label: sysConfig.custom_cu_name || t(lang, "联通", "Unicom") },
+    { key: "cm", label: sysConfig.custom_cm_name || t(lang, "移动", "Mobile") },
+    { key: "bd", label: sysConfig.custom_bd_name || "BGP" },
+    { key: "node1", label: sysConfig.node_1_name || "Node 1" },
+    { key: "node2", label: sysConfig.node_2_name || "Node 2" },
+    { key: "node3", label: sysConfig.node_3_name || "Node 3" },
+    { key: "node4", label: sysConfig.node_4_name || "Node 4" }
+  ];
+  const nodes = definitions.filter(({ key }) => {
+    const ping = system.ping[key];
+    const loss = system.loss[key];
+    return ping !== false && ping !== void 0 || loss !== false && loss !== void 0;
+  });
+  if (!nodes.length) return null;
+  return h(
+    "Column",
+    { tw: "gap-1.5 w-full" },
+    sectionHeading(t(lang, "网络质量", "Network quality")),
+    h(
+      "Grid",
+      { columns: 2, gap: 8, tw: "w-full" },
+      ...nodes.map(({ key, label }) => {
+        const ping = system.ping[key];
+        const loss = system.loss[key];
+        const timeout = ping === null;
+        const lossValue = typeof loss === "number" ? loss : null;
+        const tone = timeout || lossValue === 100 ? PAL.red : lossValue > 0 ? PAL.yellow : PAL.green;
+        return h(
+          "Row",
+          { tw: `${cardClass("px-2.5 py-2 gap-2 items-center")} w-full` },
+          statusDot(tone, 6),
+          h(
+            "Column",
+            { tw: "flex-1 min-w-0 gap-0.5" },
+            T(label, { tw: "text-[10px] text-textMuted truncate" }),
+            T(timeout ? t(lang, "超时", "Timeout") : typeof ping === "number" ? `${Math.round(ping)} ms` : "—", {
+              tw: "text-[11.5px] font-semibold tabular-nums truncate"
+            })
+          ),
+          T(lossValue !== null ? `${lossValue}%` : "—", {
+            tw: `text-[10px] tabular-nums shrink-0 ${lossValue > 0 ? "text-[#eab308]" : "text-textMuted"}`
+          })
+        );
+      })
+    )
+  );
+}
+function trafficCard(system, lang) {
+  const hasTraffic = system.trafficLimit > 0;
+  const hasExpiry = Boolean(system.expireDate);
+  const hasPrice = Boolean(system.price && system.price !== "0" && system.price !== "-1");
+  if (!hasTraffic && !hasExpiry && !hasPrice) return null;
+  return h(
+    "Column",
+    { tw: "gap-1.5 w-full" },
+    sectionHeading(t(lang, "流量与到期", "Traffic & expiry")),
+    h(
+      "Column",
+      { tw: `${cardClass("p-3 gap-2.5")} w-full` },
+      hasTraffic ? h(
+        "Column",
+        { tw: "gap-1.5 w-full" },
+        h(
+          "Row",
+          { tw: "items-center gap-2 w-full" },
+          T(t(lang, "月流量", "Monthly traffic"), {
+            tw: "text-[11px] font-medium text-textMuted"
+          }),
+          h("Spacer"),
+          T(
+            `${formatBytes(system.trafficUsed)} / ${formatBytes(system.trafficLimit)}`,
+            { tw: "text-[11px] font-semibold tabular-nums" }
+          )
+        ),
+        slimBar(
+          system.trafficPercent,
+          system.trafficPercent >= 90 ? PAL.red : system.trafficPercent >= 65 ? PAL.yellow : PAL.emerald,
+          5
+        ),
+        h(
+          "Row",
+          { tw: "items-center gap-2 w-full" },
+          T(`↓ ${formatBytes(system.monthlyRx)} · ↑ ${formatBytes(system.monthlyTx)}`, {
+            tw: "text-[10px] text-textMuted tabular-nums"
+          }),
+          h("Spacer"),
+          T(
+            system.resetDay > 0 ? t(lang, `每月 ${system.resetDay} 日重置`, `Resets on day ${system.resetDay}`) : t(lang, "不自动重置", "No reset"),
+            { tw: "text-[10px] text-textMuted" }
+          )
+        )
+      ) : null,
+      hasTraffic && (hasExpiry || hasPrice) ? hairline() : null,
+      hasExpiry || hasPrice ? h(
+        "Row",
+        { tw: "items-start gap-3 w-full" },
+        hasExpiry ? h(
+          "Column",
+          { tw: "flex-1 min-w-0 gap-0.5" },
+          T(t(lang, "到期日", "Expires"), {
+            tw: "text-[9.5px] text-textMuted"
+          }),
+          T(system.expireDate, { tw: "text-[11.5px] font-medium tabular-nums" }),
+          system.daysLeft !== null ? T(
+            system.daysLeft <= 0 ? t(lang, "已到期", "Expired") : t(lang, `剩余 ${system.daysLeft} 天`, `${system.daysLeft} days left`),
+            {
+              tw: `text-[10px] ${system.daysLeft <= 7 ? "text-[#eab308]" : "text-textMuted"}`
+            }
+          ) : null
+        ) : null,
+        hasPrice ? h(
+          "Column",
+          { tw: "flex-1 min-w-0 gap-0.5" },
+          T(t(lang, "价格", "Price"), { tw: "text-[9.5px] text-textMuted" }),
+          T(`${system.currency}${system.price}`, {
+            tw: "text-[11.5px] font-medium tabular-nums"
+          }),
+          system.billingCycle ? T(system.billingCycle, { tw: "text-[10px] text-textMuted" }) : null
+        ) : null
+      ) : null
+    )
+  );
+}
+function gpuSection(system, lang) {
+  if (!system.gpus.length) return null;
+  return h(
+    "Column",
+    { tw: "gap-1.5 w-full" },
+    sectionHeading(`GPU · ${system.gpus.length}`),
+    h(
+      "Column",
+      { tw: `${cardClass("overflow-hidden")} w-full` },
+      ...system.gpus.flatMap((gpu, index2) => [
+        index2 > 0 ? hairline() : null,
+        h(
+          "Column",
+          { tw: "px-3 py-2 gap-1.5 w-full" },
+          h(
+            "Row",
+            { tw: "items-center gap-2 w-full" },
+            T(gpu.name, { tw: "text-[11.5px] font-medium flex-1 min-w-0 truncate" }),
+            T(formatPercent(gpu.util), {
+              tw: `text-[11px] font-semibold tabular-nums shrink-0 ${metricTextClass(gpu.util)}`
+            })
+          ),
+          slimBar(gpu.util, metricHex(gpu.util, PAL.purple), 3.5),
+          gpu.memTotal ? T(
+            `${formatMemoryMb(gpu.memUsed)} / ${formatMemoryMb(gpu.memTotal)}${gpu.power !== null ? ` · ${gpu.power} W` : ""}`,
+            { tw: "text-[10px] text-textMuted tabular-nums" }
+          ) : null
+        )
+      ])
+    )
+  );
+}
+function detailContent(system, state, actions2, showBack) {
+  const { lang } = state;
+  const tone = statusTone(system.status);
+  const copied = state.copiedKey === `sys:${system.id}`;
+  return [
+    h(
+      "Row",
+      { tw: "items-center gap-2 w-full px-3.5 pt-3 pb-2 shrink-0" },
+      showBack ? ghostIconButton("back", actions2.onCloseDetail, {
+        key: "detail-back",
+        tooltip: t(lang, "返回", "Back")
+      }) : null,
+      statusDot(toneColorHex(tone), 8),
+      h(
+        "Column",
+        { tw: "flex-1 min-w-0 gap-0.5" },
+        T(system.name, { tw: "text-[13.5px] font-semibold truncate" }),
+        T(
+          [
+            system.group,
+            system.region,
+            statusWord(system.status, lang),
+            system.lastSeen ? ago(system.lastSeen, lang) : ""
+          ].filter(Boolean).join(" · "),
+          {
+            tw: `text-[11px] truncate ${system.status === "up" ? "text-textMuted" : `text-[${toneColorHex(tone)}]`}`
+          }
+        )
+      ),
+      ghostIconButton("clipboard", () => actions2.onCopySummary(system), {
+        key: "detail-copy",
+        tooltip: copied ? t(lang, "已复制", "Copied") : t(lang, "复制摘要", "Copy summary"),
+        color: copied ? PAL.green : "textMuted"
+      }),
+      state.serverUrl ? ghostIconButton("external", () => actions2.onOpenWeb(system.id), {
+        key: "detail-open",
+        tooltip: t(lang, "打开监控面板", "Open dashboard")
+      }) : null
+    ),
+    h(
+      "Scroll",
+      { tw: "flex-1 min-h-0" },
+      h(
+        "Column",
+        { tw: "px-3.5 pb-3.5 gap-2.5" },
+        detailSummaryCard(system, lang),
+        chartPanel(state.detail?.id === system.id ? state.detail : null, state, actions2),
+        latencyChart(system, state.sysConfig, lang),
+        networkQualityCard(system, state.sysConfig, lang),
+        trafficCard(system, lang),
+        gpuSection(system)
+      )
+    )
+  ];
+}
+function fleetKpiStrip(state) {
+  const { lang, fleetSummary: summary } = state;
+  const cpuSpark = state.fleetHistory.map((point) => ({ x: point.ts, y: point.avgCpu }));
+  const bwSpark = state.fleetHistory.map((point) => ({ x: point.ts, y: point.bandwidth }));
+  const onlineTint = summary.down > 0 ? PAL.red : summary.pending > 0 ? PAL.yellow : PAL.green;
+  return h(
+    "Row",
+    { tw: "w-full gap-2 px-3.5 pb-2 shrink-0 items-stretch" },
+    kpiTile({
+      key: "kpi-online",
+      label: t(lang, "在线", "Online"),
+      value: `${summary.up}/${summary.total}`,
+      valueHex: summary.down > 0 ? PAL.red : summary.total > 0 && summary.up === summary.total ? PAL.green : void 0,
+      tintHex: onlineTint
+    }),
+    kpiTile({
+      key: "kpi-bw",
+      label: t(lang, "实时带宽", "Bandwidth"),
+      value: formatRate(summary.totalBandwidth, true),
+      tintHex: PAL.emerald,
+      sparkPoints: bwSpark
+    }),
+    kpiTile({
+      key: "kpi-cpu",
+      label: t(lang, "平均 CPU", "Avg CPU"),
+      value: summary.up > 0 ? `${Math.round(summary.avgCpu)}%` : "—",
+      valueHex: summary.avgCpu >= 65 ? metricHex(summary.avgCpu) : void 0,
+      tintHex: metricHex(summary.avgCpu, PAL.blue),
+      sparkPoints: cpuSpark
+    })
+  );
+}
+function searchBar(state, actions2) {
+  if (state.systems.length <= 6 && !state.searchQuery) return null;
+  return h(
+    "Row",
+    { tw: "w-full px-3.5 pb-2 shrink-0" },
+    h("SearchField", {
+      key: "server-search",
+      value: state.searchQuery,
+      placeholder: t(state.lang, "搜索主机…", "Search servers…"),
+      onChange: (value) => actions2.onSetSearch(value)
+    })
+  );
+}
+function cardMetricCell(label, value) {
+  return h(
+    "Column",
+    { tw: "flex-1 min-w-0 gap-1" },
+    h(
+      "Row",
+      { tw: "items-center gap-1" },
+      T(label, { tw: "text-[9.5px] font-medium text-textMuted shrink-0" }),
+      h("Spacer"),
+      T(`${Math.round(value)}%`, {
+        tw: `text-[11px] font-semibold tabular-nums ${metricTextClass(value)}`
+      })
+    ),
+    slimBar(value, metricHex(value), 3.5)
+  );
+}
+function systemCard(system, lang, actions2, selected) {
+  const live = system.status === "up";
+  const tone = statusTone(system.status);
+  return h(
+    "ButtonBase",
+    {
+      key: `server-${system.id}`,
+      label: system.name,
+      tooltip: t(lang, "查看详情", "View details"),
+      onClick: () => actions2.onOpenDetail(system.id),
+      tw: `${cardClass("p-2.5 gap-2 min-w-0 flex-col items-start cursor-pointer hover:bg-surfaceHover")} ${selected ? "border-[#3b82f6] bg-surfaceHover" : ""}`
+    },
+    h(
+      "Row",
+      { tw: "items-center gap-1.5 w-full min-w-0" },
+      statusDot(toneColorHex(tone), 7),
+      T(system.name, { tw: "text-[12.5px] font-semibold truncate flex-1 min-w-0" }),
+      system.group ? T(system.group, {
+        tw: "text-[9.5px] text-textMuted truncate max-w-[76px] shrink-0"
+      }) : null
+    ),
+    live ? [
+      h(
+        "Row",
+        { tw: "gap-2 w-full" },
+        cardMetricCell("CPU", system.cpu),
+        cardMetricCell(t(lang, "内存", "MEM"), system.mem),
+        cardMetricCell(t(lang, "磁盘", "DSK"), system.disk)
+      ),
+      h(
+        "Row",
+        { tw: "items-center gap-1.5 w-full" },
+        T(`↓ ${formatRate(system.netIn, true)} · ↑ ${formatRate(system.netOut, true)}`, {
+          tw: "text-[10px] text-textMuted tabular-nums truncate"
+        }),
+        h("Spacer"),
+        T(
+          system.load ? `L ${system.load[0].toFixed(2)}` : formatUptime(system.uptimeMs, lang),
+          { tw: "text-[10px] text-textMuted tabular-nums shrink-0" }
+        )
+      )
+    ] : [
+      h(
+        "Column",
+        { tw: "items-start gap-1 py-1.5 w-full min-w-0" },
+        T(statusWord(system.status, lang), {
+          tw: `text-[11.5px] font-medium text-[${toneColorHex(tone)}]`
+        }),
+        T(
+          system.lastSeen ? `${t(lang, "最后上报", "Last seen")} ${ago(system.lastSeen, lang)}` : t(lang, "尚无上报数据", "No reports yet"),
+          { tw: "text-[10px] text-textMuted truncate" }
+        )
+      )
+    ]
+  );
+}
+function tableHeaderCell(label, sortKey, state, actions2, widthClass, alignEnd = true) {
+  const active = state.sortKey === sortKey;
+  const arrow = active ? state.sortDesc ? " ↓" : " ↑" : "";
+  return h(
+    "ButtonBase",
+    {
+      label,
+      onClick: () => actions2.onSetSort(sortKey),
+      tw: `${widthClass} cursor-pointer rounded px-1 py-0.5 hover:bg-surfaceHover ${alignEnd ? "justify-end" : "justify-start"}`
+    },
+    T(`${label}${arrow}`, {
+      tw: `text-[10.5px] tabular-nums ${active ? "font-semibold text-text" : "font-medium text-textMuted"}`
+    })
+  );
+}
+function systemTable(list, state, actions2, selectedId) {
+  const { lang } = state;
+  return h(
+    "Column",
+    { tw: `${cardClass("overflow-hidden")} w-full` },
+    h(
+      "Row",
+      { tw: "items-center gap-1.5 px-2.5 py-1.5 w-full" },
+      tableHeaderCell(t(lang, "主机", "Server"), "name", state, actions2, "flex-1 min-w-0", false),
+      tableHeaderCell("CPU", "cpu", state, actions2, "w-[44px] shrink-0"),
+      tableHeaderCell(t(lang, "内存", "MEM"), "mem", state, actions2, "w-[44px] shrink-0"),
+      tableHeaderCell(t(lang, "磁盘", "DSK"), "disk", state, actions2, "w-[44px] shrink-0"),
+      tableHeaderCell(t(lang, "网速", "Net"), "net", state, actions2, "w-[68px] shrink-0")
+    ),
+    hairline(),
+    ...list.flatMap((system, index2) => {
+      const live = system.status === "up";
+      const tone = statusTone(system.status);
+      return [
+        index2 > 0 ? hairline() : null,
+        h(
+          "ButtonBase",
+          {
+            key: `server-${system.id}`,
+            label: system.name,
+            tooltip: t(lang, "查看详情", "View details"),
+            onClick: () => actions2.onOpenDetail(system.id),
+            tw: `flex-row items-center gap-1.5 px-2.5 py-2 w-full min-w-0 cursor-pointer hover:bg-surfaceHover ${selectedId === system.id ? "bg-surfaceHover" : ""}`
+          },
+          statusDot(toneColorHex(tone), 6),
+          T(system.name, { tw: "flex-1 min-w-0 text-[12px] font-medium truncate" }),
+          live ? [
+            T(`${Math.round(system.cpu)}%`, {
+              tw: `w-[44px] text-right text-[11.5px] font-medium tabular-nums shrink-0 ${metricTextClass(system.cpu)}`
+            }),
+            T(`${Math.round(system.mem)}%`, {
+              tw: `w-[44px] text-right text-[11.5px] font-medium tabular-nums shrink-0 ${metricTextClass(system.mem)}`
+            }),
+            T(`${Math.round(system.disk)}%`, {
+              tw: `w-[44px] text-right text-[11.5px] font-medium tabular-nums shrink-0 ${metricTextClass(system.disk)}`
+            }),
+            T(formatRate(system.bandwidth, true), {
+              tw: "w-[68px] text-right text-[11px] text-textMuted tabular-nums shrink-0"
+            })
+          ] : T(statusWord(system.status, lang), {
+            tw: `text-[11px] font-medium text-right shrink-0 text-[${toneColorHex(tone)}]`
+          })
+        )
+      ];
+    })
+  );
+}
+function fleetListPane(state, actions2) {
+  const { lang, isWide, currentLayout, sortedSystems, selectedSystem } = state;
+  const listContent = sortedSystems.length ? currentLayout === "cards" ? h(
+    "Grid",
+    { columns: 2, gap: 8, tw: "w-full" },
+    ...sortedSystems.map(
+      (system) => systemCard(system, lang, actions2, selectedSystem?.id === system.id)
+    )
+  ) : systemTable(sortedSystems, state, actions2, selectedSystem?.id ?? null) : h(
+    "Column",
+    { tw: `${cardClass("p-4 items-center")} w-full` },
+    T(
+      state.systems.length ? t(lang, "无匹配主机", "No matching servers") : state.isInitialLoading ? t(lang, "加载中…", "Loading…") : t(lang, "暂无主机", "No servers yet"),
+      { tw: "text-[11.5px] text-textMuted" }
+    )
+  );
+  return h(
+    "Column",
+    {
+      ...isWide ? { fillHeight: true } : {},
+      tw: isWide ? "w-[440px] shrink-0 min-h-0" : "flex-1 min-w-0 min-h-0"
+    },
+    fleetKpiStrip(state),
+    searchBar(state, actions2),
+    h(
+      "Scroll",
+      { tw: "flex-1 min-h-0" },
+      h("Column", { tw: "px-3.5 pb-3.5 gap-2" }, listContent)
+    )
+  );
+}
+function sortMenuButton(state, actions2) {
+  const { lang, sortKey, sortDesc } = state;
+  const direction = sortDesc ? " ↓" : " ↑";
+  const choices = [
+    { value: "severity", label: t(lang, "状态优先", "State") },
+    { value: "cpu", label: "CPU" },
+    { value: "mem", label: t(lang, "内存", "Memory") },
+    { value: "disk", label: t(lang, "磁盘", "Disk") },
+    { value: "net", label: t(lang, "网速", "Network") },
+    { value: "name", label: t(lang, "名称", "Name") }
+  ];
+  const shortLabel = {
+    severity: t(lang, "状态", "State"),
+    cpu: `CPU${direction}`,
+    mem: `${t(lang, "内存", "MEM")}${direction}`,
+    disk: `${t(lang, "磁盘", "DSK")}${direction}`,
+    net: `${t(lang, "网速", "Net")}${direction}`,
+    name: `${t(lang, "名称", "Name")}${direction}`
+  };
+  return h("MenuButton", {
+    key: "sort-menu",
+    label: shortLabel[sortKey],
+    tooltip: t(lang, "排序方式", "Sort servers"),
+    fontSize: 11,
+    height: 24,
+    paddingX: 6,
+    paddingY: 0,
+    background: "#00000000",
+    border: [0, "border"],
+    menu: choices.map((choice) => ({
+      label: choice.value === sortKey && choice.value !== "severity" ? `${choice.label}${direction}` : choice.label,
+      radio: true,
+      checked: sortKey === choice.value,
+      onClick: () => actions2.onSetSort(choice.value)
+    }))
+  });
+}
+function topHeader(state, actions2, alertsBadge) {
+  const { lang, currentLayout } = state;
+  const showSortMenu = currentLayout === "cards" && state.systems.length > 1;
+  const hasBackgroundError = Boolean(state.errorKind && state.systems.length > 0);
+  const badgeText = hasBackgroundError ? t(lang, "更新失败", "Sync error") : state.stale ? t(lang, `过期 · ${clock(state.updatedAt)}`, `Stale · ${clock(state.updatedAt)}`) : state.isInitialLoading ? t(lang, "连接中", "Syncing") : "";
+  return h(
+    "Row",
+    { tw: "items-center gap-2 w-full shrink-0 px-3.5 pt-3 pb-2" },
+    Icon("server", 16, "text"),
+    T("CFSM", { tw: "text-[14px] font-semibold shrink-0", tooltip: "CF-Server-Monitor" }),
+    badgeText ? h(
+      "Row",
+      {
+        tw: `items-center gap-1 px-2 py-0.5 rounded-full shrink-0 ${hasBackgroundError ? "bg-[#ef44441f]" : state.stale ? "bg-[#eab3081f]" : "bg-surfaceHover"}`
+      },
+      statusDot(
+        hasBackgroundError ? PAL.red : state.stale ? PAL.yellow : PAL.muted,
+        5
+      ),
+      T(badgeText, {
+        tw: `text-[10px] font-medium tabular-nums ${hasBackgroundError ? "text-[#ef4444]" : state.stale ? "text-[#eab308]" : "text-textMuted"}`
+      })
+    ) : null,
+    h("Spacer"),
+    showSortMenu ? sortMenuButton(state, actions2) : null,
+    alertsBadge?.show ? ghostIconButton("bell", () => actions2.onSetView("alerts"), {
+      key: "header-alerts",
+      tooltip: alertsBadge.count > 0 ? t(lang, `告警 (${alertsBadge.count})`, `Alerts (${alertsBadge.count})`) : t(lang, "告警", "Alerts"),
+      color: alertsBadge.count > 0 ? "text" : "textMuted"
+    }) : null,
+    state.systems.length > 0 ? ghostIconButton(
+      currentLayout === "cards" ? "list" : "grid",
+      actions2.onToggleLayout,
+      {
+        key: "toggle-layout",
+        tooltip: currentLayout === "cards" ? t(lang, "表格视图", "Table view") : t(lang, "卡片视图", "Card view")
+      }
+    ) : null,
+    state.configured ? ghostIconButton("refresh", actions2.onRefresh, {
+      key: "header-refresh",
+      tooltip: state.updatedAt ? t(lang, `刷新 · ${clock(state.updatedAt)}`, `Refresh · ${clock(state.updatedAt)}`) : t(lang, "刷新", "Refresh"),
+      disabled: state.refreshing,
+      spinning: state.refreshing
+    }) : null,
+    state.configured && state.serverUrl ? ghostIconButton("external", () => actions2.onOpenWeb(), {
+      key: "header-open",
+      tooltip: t(lang, "打开监控面板", "Open dashboard")
+    }) : null
+  );
+}
+const FLYOUT_WIDTH = 460;
+const FLYOUT_HEIGHT = 580;
+function panelShell(state, shortcuts, allowWide, ...children) {
+  const wide = allowWide && state.isWide;
+  return h(
+    "Column",
+    {
+      preferredWidth: wide ? Math.min(1080, state.viewportWidth) : FLYOUT_WIDTH,
+      preferredHeight: wide ? Math.max(560, state.viewportHeight || 620) : FLYOUT_HEIGHT,
+      safeArea: true,
+      tw: "size-full min-w-0 min-h-0 text-text bg-background",
+      shortcuts
+    },
+    ...children
+  );
+}
+function setupOrErrorCard(state, actions2, failed) {
+  const { lang } = state;
+  return h(
+    "Column",
+    { tw: "flex-1 min-h-0 items-center justify-center px-6 pb-6" },
+    h(
+      "Column",
+      {
+        tw: `${cardClass("p-5 gap-2.5 items-center w-full")} ${failed ? "border-[#ef444444]" : ""}`
+      },
+      h(
+        "Box",
+        { width: 36, height: 36, radius: 10, background: "surfaceHover", center: true },
+        Icon(failed ? "alert" : "server", 18, "text")
+      ),
+      T(
+        failed ? t(lang, "连接失败", "Couldn't connect") : t(lang, "连接 CF-Server-Monitor", "Connect CF-Server-Monitor"),
+        { tw: "text-[14px] font-semibold text-center" }
+      ),
+      T(
+        failed ? [state.errorMessage, state.errorDetail].filter(Boolean).join("\n") : t(
+          lang,
+          "在设置中填写 Worker 地址。私有站点、隐藏服务器和 7 天历史还需要 App 访问口令。",
+          "Enter your Worker URL in settings. Private sites, hidden servers, and 7-day history also need an App Password."
+        ),
+        { tw: "text-[11.5px] text-textMuted text-center leading-snug" }
+      ),
+      failed ? h("Button", {
+        text: t(lang, "重试", "Retry"),
+        onClick: actions2.onRefresh,
+        tw: "mt-1"
+      }) : null
+    )
+  );
+}
+function renderPanel(state, actions2) {
+  const { screen, lang, isWide, selectedSystem } = state;
+  const shortcuts = {
+    "CmdOrCtrl+R": actions2.onRefresh,
+    Escape: () => {
+      if (screen.kind === "detail") actions2.onCloseDetail();
+      else if (screen.kind === "alerts") actions2.onSetView("systems");
+      else if (state.searchQuery) actions2.onSetSearch("");
+    }
+  };
+  switch (screen.kind) {
+    case "setup":
+    case "error":
+      return panelShell(
+        state,
+        { "CmdOrCtrl+R": actions2.onRefresh },
+        false,
+        topHeader(state, actions2),
+        setupOrErrorCard(state, actions2, screen.kind === "error")
+      );
+    case "detail":
+      return panelShell(
+        state,
+        shortcuts,
+        false,
+        ...detailContent(screen.system, state, actions2, true)
+      );
+    case "alerts":
+      return panelShell(state, shortcuts, true, ...alertsContent(state, actions2));
+    case "fleet": {
+      const alertCount = state.attentionItems.length;
+      const listPane = fleetListPane(state, actions2);
+      return panelShell(
+        state,
+        shortcuts,
+        true,
+        topHeader(state, actions2, { show: alertCount > 0, count: alertCount }),
+        isWide ? h(
+          "Row",
+          { tw: "flex-1 min-h-0 w-full" },
+          listPane,
+          h("Box", { width: 1, fillHeight: true, tw: "bg-border shrink-0" }),
+          selectedSystem ? h(
+            "Column",
+            { tw: "flex-1 min-w-0 min-h-0 size-full" },
+            ...detailContent(selectedSystem, state, actions2, false)
+          ) : h(
+            "Column",
+            { tw: "flex-1 items-center justify-center p-6" },
+            T(t(lang, "选择主机查看详情", "Select a server to view details"), {
+              tw: "text-[12px] text-textMuted"
+            })
+          )
+        ) : listPane
+      );
+    }
+    default:
+      return panelShell(state, shortcuts, false, topHeader(state, actions2));
+  }
+}
+function notchKpi(key, label, value, hex, spark, valueHex = "#ffffff") {
+  return h(
+    "Column",
+    {
+      key,
+      tw: "grow basis-0 min-w-0 rounded-[10px] bg-[#ffffff0b] border border-[#ffffff18] px-2.5 py-2 gap-0.5"
+    },
+    T(label, { tw: "text-[10px] font-medium text-[#ffffff80] truncate" }),
+    T(value, {
+      tw: `text-[13.5px] font-bold tabular-nums leading-tight truncate text-[${valueHex}]`
+    }),
+    spark.length > 1 ? h("Chart", {
+      type: "area",
+      height: 16,
+      tw: "w-full h-[16px]",
+      curve: "monotone",
+      axes: false,
+      grid: false,
+      legend: false,
+      hover: false,
+      appear: false,
+      strokeWidth: 1.5,
+      series: [{ name: key, color: hex, fill: 0.2, points: spark }]
+    }) : null
+  );
+}
+function buildNotch(ctx, mode) {
+  if (!mode && !ctx.caps.notch) return void 0;
+  const { lang, systems, fleetSummary: summary, attentionItems, notchMetric } = ctx;
+  const leading = h("Icon", {
+    svg: SERVER_SVG,
+    width: 14,
+    height: 14,
+    fontSize: 14,
+    textColor: "#ffffff"
+  });
+  let trailingText = "—";
+  if (systems.length > 0) {
+    if (summary.down > 0) trailingText = `${summary.down}↓`;
+    else if (notchMetric === "cpu") trailingText = `${Math.round(summary.avgCpu)}%`;
+    else if (notchMetric === "rate") trailingText = formatShortRate(summary.totalBandwidth);
+    else trailingText = `${summary.up}/${summary.total}`;
+  }
+  const result = {
+    compact: {
+      leading,
+      trailing: T(trailingText, {
+        fontSize: 11.5,
+        fontWeight: 600,
+        fontFeatures: "tnum",
+        textColor: summary.down > 0 ? PAL.red : "#ffffff"
+      })
+    },
+    minimal: h("Icon", {
+      svg: SERVER_SVG,
+      width: 13,
+      height: 13,
+      fontSize: 13,
+      textColor: "#ffffff"
+    })
+  };
+  if (mode !== "expanded" && mode !== void 0) return result;
+  const cpuSpark = ctx.fleetHistory.map((point) => ({ x: point.ts, y: point.avgCpu }));
+  const bwSpark = ctx.fleetHistory.map((point) => ({ x: point.ts, y: point.bandwidth }));
+  const hotNodes = [...systems].filter((system) => system.status === "up").sort(
+    (a, b) => Math.max(b.cpu, b.mem, b.disk) - Math.max(a.cpu, a.mem, a.disk)
+  ).slice(0, 3);
+  const divider = () => h("Box", { tw: "w-full h-px bg-[#ffffff14] shrink-0" });
+  const rows = attentionItems.length ? attentionItems.slice(0, 3).flatMap((item, index2) => [
+    index2 > 0 ? divider() : null,
+    h(
+      "ButtonBase",
+      {
+        key: `notch-alert-${item.id}`,
+        label: item.title,
+        onClick: () => ctx.onOpenSystem(item.systemId),
+        tw: "flex-row items-center gap-2 px-2.5 py-2 cursor-pointer hover:bg-[#ffffff14] w-full"
+      },
+      statusDot(item.severity === "critical" ? PAL.red : PAL.yellow, 6),
+      T(item.title, {
+        tw: "text-[11.5px] font-semibold text-[#ffffff] truncate flex-1 min-w-0"
+      }),
+      T(item.detail, {
+        tw: "text-[10px] text-[#ffffff80] truncate shrink-0"
+      })
+    )
+  ]) : hotNodes.length ? hotNodes.flatMap((system, index2) => [
+    index2 > 0 ? divider() : null,
+    h(
+      "ButtonBase",
+      {
+        key: `notch-server-${system.id}`,
+        label: system.name,
+        onClick: () => ctx.onOpenSystem(system.id),
+        tw: "flex-row items-center gap-2 px-2.5 py-1.5 cursor-pointer hover:bg-[#ffffff14] w-full"
+      },
+      statusDot(PAL.green, 6),
+      T(system.name, {
+        tw: "text-[11.5px] font-medium text-[#ffffff] truncate flex-1 min-w-0"
+      }),
+      T(`CPU ${Math.round(system.cpu)}%`, {
+        tw: `text-[10.5px] font-semibold tabular-nums w-[52px] text-right shrink-0 text-[${system.cpu >= 65 ? metricHex(system.cpu) : "#ffffff"}]`
+      }),
+      T(`MEM ${Math.round(system.mem)}%`, {
+        tw: "text-[10px] tabular-nums text-[#ffffff80] w-[54px] text-right shrink-0"
+      }),
+      T(formatShortRate(system.bandwidth), {
+        tw: "text-[10px] tabular-nums text-[#ffffff70] w-[42px] text-right shrink-0"
+      })
+    )
+  ]) : [
+    h(
+      "Row",
+      { tw: "px-2.5 py-2 w-full" },
+      T(
+        ctx.configured ? t(lang, "暂无在线主机", "No online servers") : t(lang, "请在设置中连接", "Connect in settings"),
+        { tw: "text-[11px] text-[#ffffff80]" }
+      )
+    )
+  ];
+  result.expanded = h(
+    "Column",
+    { width: 420, tw: "gap-2.5" },
+    h(
+      "Row",
+      { tw: "items-center gap-2 w-full" },
+      h(
+        "Row",
+        {
+          tw: `items-center gap-1.5 px-2 py-0.5 rounded-full shrink-0 ${summary.down ? "bg-[#ef444428]" : "bg-[#3db86624]"}`
+        },
+        statusDot(summary.down ? PAL.red : PAL.green, 5),
+        T(ctx.verdictText, {
+          tw: `text-[10.5px] font-semibold tabular-nums ${summary.down ? "text-[#fca5a5]" : "text-[#86efac]"}`
+        })
+      ),
+      h("Spacer"),
+      h(
+        "ButtonBase",
+        {
+          key: "notch-refresh",
+          label: t(lang, "刷新", "Refresh"),
+          onClick: ctx.onRefresh,
+          tw: "w-6 h-6 rounded-md items-center justify-center cursor-pointer hover:bg-[#ffffff18]"
+        },
+        h("Icon", {
+          svg: ICONS.refresh,
+          width: 13,
+          height: 13,
+          textColor: "#ffffffa0"
+        })
+      )
+    ),
+    h(
+      "Row",
+      { tw: "items-stretch gap-2 w-full" },
+      notchKpi(
+        "notch-online",
+        t(lang, "在线", "Online"),
+        `${summary.up}/${summary.total}`,
+        summary.down ? PAL.red : PAL.green,
+        [],
+        summary.down ? PAL.red : "#ffffff"
+      ),
+      notchKpi(
+        "notch-bw",
+        t(lang, "实时带宽", "Bandwidth"),
+        formatRate(summary.totalBandwidth, true),
+        PAL.emerald,
+        bwSpark
+      ),
+      notchKpi(
+        "notch-cpu",
+        t(lang, "平均 CPU", "Avg CPU"),
+        summary.up > 0 ? `${Math.round(summary.avgCpu)}%` : "—",
+        metricHex(summary.avgCpu, PAL.blue),
+        cpuSpark,
+        summary.avgCpu >= 65 ? metricHex(summary.avgCpu) : "#ffffff"
+      )
+    ),
+    h(
+      "Column",
+      { tw: "gap-1 w-full" },
+      h(
+        "Row",
+        { tw: "items-center w-full px-0.5" },
+        T(
+          attentionItems.length ? t(lang, "当前异常", "Active alerts") : t(lang, "负载排行", "Top servers"),
+          {
+            tw: `text-[10px] font-semibold ${attentionItems.length ? "text-[#eab308]" : "text-[#ffffff73]"}`
+          }
+        ),
+        h("Spacer"),
+        T(
+          attentionItems.length ? t(lang, `${attentionItems.length} 项告警`, `${attentionItems.length} alerts`) : t(lang, "全部正常", "All clear"),
+          { tw: "text-[10px] tabular-nums text-[#ffffff66]" }
+        )
+      ),
+      h(
+        "Column",
+        { tw: "w-full rounded-[10px] bg-[#ffffff0a] border border-[#ffffff16] overflow-hidden" },
+        ...rows
+      )
+    )
+  );
+  return result;
+}
+function buildTrayTitle(ctx) {
+  const { lang, systems, fleetSummary: summary, configured, errorKind, trayFormat } = ctx;
+  if (!configured) return "—";
+  if (!systems.length) return errorKind ? "—" : "0";
+  if (summary.down > 0 && trayFormat !== "cpu" && trayFormat !== "cpu_spark") {
+    return t(lang, `${summary.down} 离线`, `${summary.down} down`);
+  }
+  if (trayFormat === "online") return `${summary.up}/${summary.total}`;
+  if (trayFormat === "cpu" || trayFormat === "cpu_spark") {
+    return summary.up > 0 ? `CPU ${Math.round(summary.avgCpu)}%` : `${summary.up}/${summary.total}`;
+  }
+  const rate = formatShortRate(summary.totalBandwidth);
+  return summary.totalBandwidth > 0 ? `${summary.up}/${summary.total} · ${rate}/s` : `${summary.up}/${summary.total}`;
+}
+function buildTrayContent(ctx, fallbackTitle) {
+  if (!ctx.caps.trayContent) return void 0;
+  const { trayFormat, fleetHistory, systems, fleetSummary: summary } = ctx;
+  if (trayFormat !== "rate_spark" && trayFormat !== "cpu_spark" || !systems.length) {
+    return void 0;
+  }
+  const isCpu = trayFormat === "cpu_spark";
+  const points = fleetHistory.slice(-24).map((sample, index2) => ({
+    x: index2,
+    y: isCpu ? Math.round(sample.avgCpu) : Math.round(sample.bandwidth / 1024)
+  }));
+  const icon = ctx.caps.trayContentIcon ? h("Icon", { svg: SERVER_SVG, width: 15, height: 15, fontSize: 15 }) : null;
+  const label = isCpu ? summary.up > 0 ? `${Math.round(summary.avgCpu)}%` : fallbackTitle : summary.down > 0 ? `${summary.down}↓` : formatShortRate(summary.totalBandwidth);
+  const spark = points.length > 1 ? h("Chart", {
+    type: "line",
+    width: 36,
+    height: 18,
+    strokeWidth: 1.4,
+    series: [{ name: isCpu ? "cpu" : "bandwidth", points }]
+  }) : null;
+  const width = Math.min(220, (icon ? 20 : 0) + 46 + (spark ? 40 : 0));
+  return h(
+    "Row",
+    { width, height: 22, gap: 4, alignItems: "center" },
+    icon,
+    h("Text", { text: label, fontSize: 12, fontWeight: 500 }),
+    spark
+  );
+}
+function buildTray(ctx) {
+  const { lang, fleetSummary: summary, configured, errorKind, errorMessage, stale } = ctx;
+  const title = buildTrayTitle(ctx);
+  const menu = [];
+  if (configured) {
+    menu.push(
+      { label: t(lang, "打开面板", "Open panel"), onClick: ctx.onOpenPanel },
+      { label: t(lang, "立即刷新", "Refresh now"), onClick: ctx.onRefresh },
+      { label: t(lang, "打开监控面板", "Open dashboard"), onClick: ctx.onOpenWeb }
+    );
+  }
+  const tooltip = summary.total ? t(
+    lang,
+    `CFSM · ${summary.up}/${summary.total} 在线${summary.down ? `（${summary.down} 离线）` : ""} · CPU ${Math.round(summary.avgCpu)}% · ${formatRate(summary.totalBandwidth, true)}${stale ? " · 已过期" : ""}`,
+    `CFSM · ${summary.up}/${summary.total} up${summary.down ? ` (${summary.down} down)` : ""} · CPU ${Math.round(summary.avgCpu)}% · ${formatRate(summary.totalBandwidth, true)}${stale ? " · stale" : ""}`
+  ) : errorMessage || (configured ? t(lang, "CFSM · 暂无主机", "CFSM · no servers") : t(lang, "CFSM · 未连接", "CFSM · not connected"));
+  const tray = {
+    icon: SERVER_ICON_DATA_URI,
+    iconTemplate: true,
+    error: errorKind && errorKind !== "config" ? errorMessage : stale ? t(lang, "数据已过期", "Data is stale") : "",
+    title,
+    tooltip,
+    ...menu.length ? { menu } : {}
+  };
+  const content = buildTrayContent(ctx, title);
+  if (content) tray.content = content;
+  return tray;
+}
+const TONE_COLOR = {
+  success: "success",
+  warning: "warning",
+  danger: "error",
+  accent: "accent",
+  muted: "secondary"
+};
+const wText = (text, props = {}) => h("Text", { text: String(text), maxLines: 1, ...props });
+const wColor = (tone) => TONE_COLOR[tone] ?? "secondary";
+const pct = (value) => `${Math.round(value)}%`;
+function wRow(left, right, gap = 8) {
+  return h("Row", { gap, alignItems: "center" }, left, h("Spacer"), right);
+}
+function wHeader(title, trailing) {
+  return h(
+    "Row",
+    { gap: 6, alignItems: "center" },
+    h("Icon", { svg: SERVER_SVG, size: 14, color: "primary" }),
+    wText(title, { fontSize: 13, fontWeight: 600 }),
+    h("Spacer"),
+    trailing ?? null
+  );
+}
+function wNote(header, message, detail) {
+  return h(
+    "Column",
+    { gap: 6 },
+    header,
+    h("Spacer"),
+    wText(message, { fontSize: 13, fontWeight: 600, maxLines: 2 }),
+    detail ? wText(detail, { fontSize: 11, color: "secondary", maxLines: 3 }) : null,
+    h("Spacer")
+  );
+}
+function wBar(label, value) {
+  return h(
+    "Column",
+    { gap: 4 },
+    wRow(
+      wText(label, { fontSize: 12 }),
+      wText(pct(value), { fontSize: 12, fontWeight: 600 }),
+      6
+    ),
+    h("Progress", {
+      value: clamp(value / 100, 0, 1),
+      color: value >= 90 ? "error" : value >= 65 ? "warning" : "success"
+    })
+  );
+}
+function metricBarsGrid(system, lang) {
+  return h(
+    "Grid",
+    { columns: 3, gap: 10 },
+    wBar("CPU", system.cpu),
+    wBar(t(lang, "内存", "MEM"), system.mem),
+    wBar(t(lang, "磁盘", "DISK"), system.disk)
+  );
+}
+function resolveWidgetSystem(ctx) {
+  const { systems, widgetSystem, selectedSystemId } = ctx;
+  const query = widgetSystem.trim();
+  if (query) {
+    const byId = systems.find((system) => system.id === query);
+    if (byId) return byId;
+    const matches = systems.filter(
+      (system) => system.name.toLowerCase() === query.toLowerCase()
+    );
+    if (matches.length === 1) return matches[0];
+  }
+  return selectedSystemId && systems.find((system) => system.id === selectedSystemId) || systems[0];
+}
+function overviewWidget(ctx, family) {
+  const { lang, systems, fleetSummary: summary } = ctx;
+  const color = wColor(ctx.verdictTone);
+  const header = wHeader(
+    "CFSM",
+    family === "small" || !systems.length ? null : wText(ctx.verdictText, { fontSize: 11, fontWeight: 600, color })
+  );
+  if (!ctx.configured) {
+    return wNote(
+      header,
+      t(lang, "未连接", "Not connected"),
+      t(lang, "在设置中填写 Worker 地址", "Enter the Worker URL in settings")
+    );
+  }
+  if (!systems.length) return wNote(header, ctx.verdictText);
+  if (family === "small") {
+    return h(
+      "Column",
+      { gap: 4 },
+      header,
+      h("Spacer"),
+      h(
+        "Row",
+        { gap: 4, alignItems: "end" },
+        wText(String(summary.up), {
+          fontSize: 30,
+          fontWeight: 700,
+          color: summary.up === summary.total ? "primary" : color
+        }),
+        wText(`/ ${summary.total} ${t(lang, "在线", "up")}`, {
+          fontSize: 12,
+          color: "secondary"
+        })
+      ),
+      wText(ctx.verdictText, { fontSize: 11, color, maxLines: 2 })
+    );
+  }
+  if (family === "medium") {
+    return h(
+      "Column",
+      { gap: 7 },
+      header,
+      h("Spacer"),
+      ...systems.slice(0, 4).map((system) => {
+        const live = system.status === "up";
+        return wRow(
+          wText(system.name, {
+            fontSize: 12,
+            fontWeight: 500,
+            color: live ? "primary" : wColor(statusTone(system.status))
+          }),
+          live ? wText(
+            `CPU ${pct(system.cpu)} · ${t(lang, "内存", "MEM")} ${pct(system.mem)} · ${t(lang, "磁盘", "DISK")} ${pct(system.disk)}`,
+            {
+              fontSize: 11,
+              color: Math.max(system.cpu, system.mem, system.disk) >= 65 ? wColor(
+                Math.max(system.cpu, system.mem, system.disk) >= 90 ? "danger" : "warning"
+              ) : "secondary"
+            }
+          ) : wText(statusWord(system.status, lang), {
+            fontSize: 11,
+            color: wColor(statusTone(system.status))
+          })
+        );
+      }),
+      h("Spacer")
+    );
+  }
+  const cpuSpark = ctx.fleetHistory.map((point) => point.avgCpu).slice(-32);
+  return h(
+    "Column",
+    { gap: 8 },
+    header,
+    ctx.caps.widgetChart && cpuSpark.length > 1 ? h("Chart", {
+      type: "line",
+      height: 36,
+      yDomain: [0, 100],
+      strokeWidth: 1.5,
+      series: [{ color: PAL.blue, points: cpuSpark }]
+    }) : null,
+    ...systems.slice(0, 5).flatMap((system, index2) => [
+      index2 ? h("Divider") : null,
+      h(
+        "Column",
+        { gap: 4 },
+        wRow(
+          wText(system.name, { fontSize: 12, fontWeight: 600 }),
+          wText(
+            system.status === "up" ? formatUptime(system.uptimeMs, lang) : statusWord(system.status, lang),
+            {
+              fontSize: 11,
+              color: system.status === "up" ? "secondary" : wColor(statusTone(system.status))
+            }
+          ),
+          6
+        ),
+        system.status === "up" ? metricBarsGrid(system, lang) : null
+      )
+    ]),
+    systems.length > 5 ? wText(t(lang, `另 ${systems.length - 5} 台`, `${systems.length - 5} more`), {
+      fontSize: 11,
+      color: "secondary"
+    }) : null,
+    h("Spacer")
+  );
+}
+function singleSystemWidget(ctx, family) {
+  const { lang } = ctx;
+  const system = resolveWidgetSystem(ctx);
+  const header = wHeader(
+    system?.name || "CFSM",
+    system ? wText(statusWord(system.status, lang), {
+      fontSize: 11,
+      fontWeight: 600,
+      color: wColor(statusTone(system.status))
+    }) : null
+  );
+  if (!system) return wNote(header, t(lang, "暂无主机", "No servers yet"));
+  if (system.status !== "up") {
+    return wNote(
+      header,
+      statusWord(system.status, lang),
+      system.lastSeen ? `${t(lang, "最后上报", "Last seen")} ${new Date(system.lastSeen).toLocaleString()}` : ""
+    );
+  }
+  if (family === "small") {
+    return h(
+      "Column",
+      { gap: 6 },
+      header,
+      h("Spacer"),
+      wBar("CPU", system.cpu),
+      wBar(t(lang, "内存", "MEM"), system.mem),
+      wBar(t(lang, "磁盘", "DISK"), system.disk)
+    );
+  }
+  const bars = metricBarsGrid(system, lang);
+  if (family === "medium") {
+    return h(
+      "Column",
+      { gap: 8 },
+      header,
+      h("Spacer"),
+      bars,
+      wRow(
+        wText(formatUptime(system.uptimeMs, lang), { fontSize: 11, color: "secondary" }),
+        wText(formatRate(system.bandwidth, true), { fontSize: 11, color: "secondary" })
+      )
+    );
+  }
+  const rows = ctx.detail?.id === system.id ? ctx.detail.rows : [];
+  const cpuPoints = rows.map((row) => Number(row.cpu)).filter(Number.isFinite).slice(-48);
+  const memPoints = rows.map((row) => {
+    const total = Number(row.ram_total);
+    const used = Number(row.ram_used);
+    return total > 0 && Number.isFinite(used) ? used / total * 100 : null;
+  }).filter((value) => value !== null).slice(-48);
+  return h(
+    "Column",
+    { gap: 10 },
+    header,
+    bars,
+    ctx.caps.widgetChart && (cpuPoints.length > 1 || memPoints.length > 1) ? h("Chart", {
+      type: "line",
+      height: 86,
+      yDomain: [0, 100],
+      strokeWidth: 1.5,
+      series: [
+        ...cpuPoints.length > 1 ? [{ color: PAL.blue, points: cpuPoints }] : [],
+        ...memPoints.length > 1 ? [{ color: PAL.emerald, points: memPoints }] : []
+      ]
+    }) : null,
+    h("Divider"),
+    wRow(
+      wText(t(lang, "运行", "Uptime"), { fontSize: 11, color: "secondary" }),
+      wText(formatUptime(system.uptimeMs, lang), { fontSize: 11 })
+    ),
+    wRow(
+      wText(t(lang, "网络", "Network"), { fontSize: 11, color: "secondary" }),
+      wText(formatRate(system.bandwidth), { fontSize: 11 })
+    ),
+    h("Spacer")
+  );
+}
+function alertsWidget(ctx, family) {
+  const { lang, systems, attentionItems } = ctx;
+  const total = attentionItems.length;
+  const header = wHeader(
+    "CFSM",
+    family === "small" ? null : wText(
+      total ? t(lang, `${total} 项告警`, `${total} alerts`) : t(lang, "全部正常", "All clear"),
+      { fontSize: 11, fontWeight: 600, color: total ? "warning" : "success" }
+    )
+  );
+  if (total === 0) {
+    return wNote(
+      header,
+      t(lang, "全部正常", "All clear"),
+      t(lang, `${systems.length} 台主机运行平稳`, `${systems.length} servers healthy`)
+    );
+  }
+  if (family === "small") {
+    return h(
+      "Column",
+      { gap: 4 },
+      header,
+      h("Spacer"),
+      wText(String(total), { fontSize: 30, fontWeight: 700, color: "error" }),
+      wText(attentionItems[0]?.title || "", {
+        fontSize: 11,
+        color: "secondary",
+        maxLines: 2
+      })
+    );
+  }
+  const items = attentionItems.slice(0, family === "medium" ? 3 : 6);
+  return h(
+    "Column",
+    { gap: 8 },
+    header,
+    ...items.map(
+      (item) => wRow(
+        wText(item.title, {
+          fontSize: 12,
+          fontWeight: 600,
+          color: item.severity === "critical" ? "error" : "warning"
+        }),
+        wText(item.detail, { fontSize: 11, color: "secondary" })
+      )
+    ),
+    h("Spacer")
+  );
+}
+function buildWidgets(ctx, knownEmpty) {
+  if (knownEmpty) return void 0;
+  const render2 = (family) => {
+    if (!ctx.configured) return overviewWidget(ctx, family);
+    if (ctx.widgetMode === "system") return singleSystemWidget(ctx, family);
+    if (ctx.widgetMode === "alerts") return alertsWidget(ctx, family);
+    return overviewWidget(ctx, family);
+  };
+  return { small: render2("small"), medium: render2("medium"), large: render2("large") };
+}
+const FLEET_HISTORY_LIMIT = 48;
+let refreshVersion = 0;
+let networkOnline = true;
+let capsProbed = false;
+let reactiveWired = false;
+let copyTimer = null;
+const store = createStore(() => {
+  client.reset();
+  history.clear();
+  alertMonitor.reset();
+});
+const client = createCfsmClient(() => ({
+  baseUrl: store.serverUrl.value,
+  appPassword: store.appPasswordRef.value
+}));
+const history = createHistoryLoader(client, {
+  getConnectionKey: () => store.connectionKey.value,
+  getActiveTarget: () => ({
+    id: store.detailIdRef.value,
+    period: store.historyPeriodRef.value
+  }),
+  hasSystem: (id) => store.systemsRef.value.some((system) => system.id === id),
+  getLang: () => store.lang.value,
+  getCurrentDetail: () => store.detailRef.value,
+  setDetail: (detail) => {
+    store.detailRef.value = detail;
+  },
+  setLoading: (loading) => {
+    store.detailLoadingRef.value = loading;
+  }
+});
+const alertMonitor = createAlertMonitor({
+  notify: ({ title, body, tag }) => {
+    sendHostNotification(title, body, tag, () => handleNotificationTag(tag));
+  }
+});
+function openDetail(id) {
+  store.detailIdRef.value = id;
+  void history.open(id, store.historyPeriodRef.value);
+}
+function openFromSurface({ systemId, view } = {}) {
+  if (view) store.activeViewRef.value = view;
+  if (systemId) {
+    store.activeViewRef.value = "systems";
+    openDetail(systemId);
+  }
+  openHostPanel();
+}
+function handleNotificationTag(tag) {
+  if (!tag.startsWith("cfsm-sys-")) return;
+  const systemId = tag.slice("cfsm-sys-".length).split(":")[0];
+  if (systemId) openFromSurface({ systemId });
+}
+async function refresh() {
+  if (store.refreshingRef.value) return;
+  const run = ++refreshVersion;
+  const connection = store.connectionKey.value;
+  store.refreshingRef.value = true;
+  store.setError("");
+  if (!store.configured.value) {
+    store.setError("config");
+    store.refreshingRef.value = false;
+    return;
+  }
+  try {
+    const data = await client.getServers();
+    if (run !== refreshVersion || connection !== store.connectionKey.value) return;
+    const now = Date.now();
+    const systems = (data.servers ?? []).map((raw) => normalizeServer(raw, now));
+    const summary = summarizeFleet(systems);
+    store.systemsRef.value = systems;
+    store.sysConfigRef.value = data.sysConfig ?? {};
+    store.updatedAtRef.value = now;
+    store.fleetHistoryRef.value = [
+      ...store.fleetHistoryRef.value.slice(-(FLEET_HISTORY_LIMIT - 1)),
+      { ts: now, avgCpu: summary.avgCpu, bandwidth: summary.totalBandwidth }
+    ];
+    alertMonitor.process(
+      systems,
+      store.threshold.value,
+      store.notifyEnabled.value,
+      store.lang.value
+    );
+    const activeDetailId = store.detailIdRef.value;
+    const detailAge = Date.now() - (store.detailRef.value?.loadedAt ?? 0);
+    if (activeDetailId && detailAge > 6e4) {
+      void history.load(activeDetailId, store.historyPeriodRef.value, { silent: true });
+    }
+  } catch (error) {
+    if (run !== refreshVersion || connection !== store.connectionKey.value) return;
+    const { kind, detail } = classifyApiError(error);
+    store.setError(kind, detail);
+  } finally {
+    if (run === refreshVersion) store.refreshingRef.value = false;
+  }
+}
+const actions = {
+  onRefresh: () => void refresh(),
+  onOpenWeb: () => openHostUrl(store.serverUrl.value),
+  onSetView: (view) => {
+    store.activeViewRef.value = view;
+  },
+  onToggleLayout: () => {
+    store.layoutOverrideRef.value = store.currentLayout.value === "cards" ? "table" : "cards";
+  },
+  onSetSort: (next) => {
+    if (store.sortKeyRef.value === next && next !== "severity") {
+      store.sortDescRef.value = !store.sortDescRef.value;
+    } else {
+      store.sortKeyRef.value = next;
+      store.sortDescRef.value = next !== "name";
+    }
+  },
+  onSetSearch: (query) => {
+    store.searchQueryRef.value = query;
+  },
+  onOpenDetail: openDetail,
+  onCloseDetail: () => {
+    history.cancel();
+    store.detailIdRef.value = null;
+    store.detailRef.value = null;
+  },
+  onSetMetric: (metric) => {
+    store.historyMetricRef.value = metric;
+  },
+  onSetPeriod: (period) => {
+    if (store.historyPeriodRef.value === period) return;
+    store.historyPeriodRef.value = period;
+    if (store.detailIdRef.value) {
+      void history.open(store.detailIdRef.value, period);
+    }
+  },
+  onCopySummary: (system) => {
+    void copyToClipboard(buildSummaryText(system, store.lang.value)).then((ok) => {
+      if (!ok) return;
+      const key = `sys:${system.id}`;
+      store.copiedKeyRef.value = key;
+      if (copyTimer) clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
+        if (store.copiedKeyRef.value === key) store.copiedKeyRef.value = "";
+      }, 1800);
+    });
+  }
+};
+const panelView = computed(() => renderPanel(store.panelState.value, actions));
+const surfaceContext = computed(() => ({
+  ...store.surfaceData.value,
+  onRefresh: actions.onRefresh,
+  onOpenWeb: actions.onOpenWeb,
+  onOpenPanel: () => openHostPanel(),
+  onOpenSystem: (id) => openFromSurface({ systemId: id })
+}));
+const trayView = computed(() => buildTray(surfaceContext.value));
+const notchView = computed(
+  () => buildNotch(surfaceContext.value, store.demandRef.value.notch)
+);
+const widgetViews = computed(() => {
+  const demand = store.demandRef.value;
+  const widget = demand.widget ?? { known: false, families: [] };
+  return buildWidgets(
+    surfaceContext.value,
+    widget.known && widget.families.length === 0
+  );
+});
+function connectReactiveOutputs() {
+  if (reactiveWired) return;
+  reactiveWired = true;
+  store.watchInvalidation(invalidateHost);
+}
+async function scheduled(env) {
+  store.syncEnv(env);
+  store.syncOutputs();
+  connectReactiveOutputs();
+  scheduleHost(store.refreshIntervalMs.value);
+  if (!capsProbed) {
+    await store.syncCapabilities();
+    capsProbed = true;
+  }
+  await initLanguage();
+  await refresh();
+}
+function render(env) {
+  store.syncEnv(env);
+  const demand = store.syncOutputs();
+  connectReactiveOutputs();
+  const view = { panel: panelView.value };
+  if (!demand.known || demand.tray) view.tray = trayView.value;
+  const widgets = widgetViews.value;
+  if (widgets) view.widget = widgets;
+  if (demand.notch) {
+    const notch = notchView.value;
+    if (notch) view.notch = notch;
+  }
+  return view;
+}
+async function event(name, payload) {
+  if (name === "lifecycle" && payload?.type === "start") {
+    await initLanguage();
+  }
+  connectReactiveOutputs();
+  if (name === "lifecycle" && payload?.type === "expand") {
+    if (store.configured.value && Date.now() - store.updatedAtRef.value > Math.max(2e4, store.refreshIntervalMs.value)) {
+      void refresh();
+    }
+    return;
+  }
+  if (name === "outputs") {
+    const demand = store.syncOutputs();
+    void store.syncCapabilities().then(() => {
+      capsProbed = true;
+    });
+    if ((demand.panel || demand.notch === "expanded") && store.configured.value && !store.refreshingRef.value && Date.now() - store.updatedAtRef.value > 2e4) {
+      void refresh();
+    }
+    return;
+  }
+  if (name === "subscription") {
+    store.syncSubscription();
+    void store.syncCapabilities().then(() => {
+      capsProbed = true;
+    });
+    return;
+  }
+  if (name === "system" && payload) {
+    if (payload.type === "network.change") {
+      const wasOffline = !networkOnline;
+      networkOnline = payload.online !== false;
+      if (networkOnline && store.configured.value && (wasOffline || Date.now() - store.updatedAtRef.value > 1e4)) {
+        void refresh();
+      }
+      return;
+    }
+    if (payload.type === "notification.click") {
+      handleNotificationTag(payload.tag || payload.id || "");
+    }
+  }
+}
+const index = { scheduled, render, event };
+export {
+  index as default,
+  event,
+  render,
+  scheduled
+};
+]]></script>
+</bar>

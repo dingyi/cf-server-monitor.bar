@@ -1,0 +1,27 @@
+{
+  "name": "cf-server-monitor-bar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CF-Server-Monitor for Metrix.Bar — menu bar, notch, and desktop widgets.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/dingyi/cf-server-monitor.bar",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dingyi/cf-server-monitor.bar.git"
+  },
+  "scripts": {
+    "build": "vite build",
+    "test": "node --test test/*.test.js",
+    "check": "npm run build && npm test"
+  },
+  "dependencies": {
+    "vue": "^3.5.46"
+  },
+  "devDependencies": {
+    "vite": "^6.4.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
