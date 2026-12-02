@@ -1,5 +1,7 @@
 # CF Server Monitor for Metrix.Bar
 
+[![Check](https://github.com/dingyi/cf-server-monitor.bar/actions/workflows/check.yml/badge.svg)](https://github.com/dingyi/cf-server-monitor.bar/actions/workflows/check.yml)
+
 把 CF-Server-Monitor 放进 macOS / Windows 的菜单栏、刘海和桌面小组件。插件只读访问现有 Worker API，不需要修改服务端，也不会下发任何 Agent 命令。
 
 ## 功能
